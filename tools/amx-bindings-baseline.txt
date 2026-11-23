@@ -1,0 +1,58 @@
+# dump-bindings snapshot (Akai AMX (FV))
+# settings: 
+deckBasics.Left.cueButton  [Channel1]                         cue_default               cue_indicator             [0x90, 0x08] [0x80, 0x08]                              [0x90, 0x08]  -
+deckBasics.Left.gain       [Channel1]                         pregain                   -                         [0xB0, 0x3C]                                           -             -
+deckBasics.Left.pflButton  [Channel1]                         pfl                       -                         on: [0x90, 0x0C]  off: [0x80, 0x0C]                    -             -
+deckBasics.Left.playButton [Channel1]                         play                      play_indicator            [0x90, 0x0A] [0x80, 0x0A]                              [0x90, 0x0A]  -
+deckBasics.Left.syncButton [Channel1]                         -                         sync_enabled              [0x90, 0x06] [0x80, 0x06]                              [0x90, 0x06]  -
+deckBasics.Right.cueButton [Channel2]                         cue_default               cue_indicator             [0x90, 0x09] [0x80, 0x09]                              [0x90, 0x09]  -
+deckBasics.Right.gain      [Channel2]                         pregain                   -                         [0xB0, 0x3D]                                           -             -
+deckBasics.Right.pflButton [Channel2]                         pfl                       -                         on: [0x90, 0x0D]  off: [0x80, 0x0D]                    -             -
+deckBasics.Right.playButton[Channel2]                         play                      play_indicator            [0x90, 0x0B] [0x80, 0x0B]                              [0x90, 0x0B]  -
+deckBasics.Right.syncButton[Channel2]                         -                         sync_enabled              [0x90, 0x07] [0x80, 0x07]                              [0x90, 0x07]  -
+deckExtras.Left.beatjumpSize[Channel1]                         beatjump_size             -                         [0xB0, 0x3D]                                           -             -
+deckExtras.Left.beatloopSize[Channel1]                         beatloop_size             -                         [0xB0, 0x3C]                                           -             -
+deckExtras.Left.jumpBackButton[Channel1]                         beatjump_backward         -                         [0x90, 0x04] [0x80, 0x04]                              -             -
+deckExtras.Left.jumpFowardButton[Channel1]                         beatjump_forward          -                         [0x90, 0x05] [0x80, 0x05]                              -             -
+deckExtras.Left.loopActivate[Channel1]                         beatloop_activate         -                         [0x90, 0x06] [0x80, 0x06]                              -             -
+deckExtras.Left.loopIn     [Channel1]                         loop_in                   -                         [0x90, 0x08] [0x80, 0x08]                              -             -
+deckExtras.Left.loopOut    [Channel1]                         loop_out                  -                         [0x90, 0x09] [0x80, 0x09]                              -             -
+deckExtras.Left.playPosition[Channel1]                         playposition              -                         [0xB0, 0x3B]                                           -             -
+deckExtras.Left.quantize   [Channel1]                         quantize                  -                         [0x90, 0x1A] [0x80, 0x1A]                              -             -
+deckExtras.Left.rateTempDown[Channel1]                         rate_temp_down            -                         [0x90, 0x0A] [0x80, 0x0A]                              -             -
+deckExtras.Left.rateTempUp [Channel1]                         rate_temp_up              -                         [0x90, 0x0B] [0x80, 0x0B]                              -             -
+deckExtras.Left.reloop     [Channel1]                         reloop_toggle             -                         [0x90, 0x07] [0x80, 0x07]                              -             -
+deckExtras.Right.beatjumpSize[Channel2]                         beatjump_size             -                         [0xB0, 0x3D]                                           -             -
+deckExtras.Right.beatloopSize[Channel2]                         beatloop_size             -                         [0xB0, 0x3C]                                           -             -
+deckExtras.Right.jumpBackButton[Channel2]                         beatjump_backward         -                         [0x90, 0x04] [0x80, 0x04]                              -             -
+deckExtras.Right.jumpFowardButton[Channel2]                         beatjump_forward          -                         [0x90, 0x05] [0x80, 0x05]                              -             -
+deckExtras.Right.loopActivate[Channel2]                         beatloop_activate         -                         [0x90, 0x06] [0x80, 0x06]                              -             -
+deckExtras.Right.loopIn    [Channel2]                         loop_in                   -                         [0x90, 0x08] [0x80, 0x08]                              -             -
+deckExtras.Right.loopOut   [Channel2]                         loop_out                  -                         [0x90, 0x09] [0x80, 0x09]                              -             -
+deckExtras.Right.playPosition[Channel2]                         playposition              -                         [0xB0, 0x3B]                                           -             -
+deckExtras.Right.quantize  [Channel2]                         quantize                  -                         [0x90, 0x1A] [0x80, 0x1A]                              -             -
+deckExtras.Right.rateTempDown[Channel2]                         rate_temp_down            -                         [0x90, 0x0A] [0x80, 0x0A]                              -             -
+deckExtras.Right.rateTempUp[Channel2]                         rate_temp_up              -                         [0x90, 0x0B] [0x80, 0x0B]                              -             -
+deckExtras.Right.reloop    [Channel2]                         reloop_toggle             -                         [0x90, 0x07] [0x80, 0x07]                              -             -
+global.layer1              [Global]                           -                         -                         [0x90, 0x02] [0x80, 0x02]                              -             -
+global.layer2              [Global]                           -                         -                         [0x90, 0x03] [0x80, 0x03]                              -             -
+global.shiftButton         [Global]                           -                         -                         [0x90, 0x00] [0x80, 0x00]                              -             -
+library.browse             [Library]                          MoveVertical              -                         [0xB0, 0x3B]                                           -             -
+library.browseClick        [Library]                          GoToItem                  -                         [0x90, 0x1A]                                           -             -
+library.loadLeft           [Channel1]                         LoadSelectedTrack         -                         [0x90, 0x04]                                           -             -
+library.loadRight          [Channel2]                         LoadSelectedTrack         -                         [0x90, 0x05]                                           -             -
+master.crossFader          [Master]                           crossfader                -                         lsb: [0xB0, 0x21]  msb: [0xB0, 0x01]                   -             -
+master.crossFaderReverseButton[Master]                           -                         -                         [0xB0, 0x3A]                                           -             -
+master.cueGain             [Master]                           headGain                  -                         [0xB0, 0x33]                                           -             -
+master.cueMix              [Master]                           headMix                   -                         [0xB0, 0x37]                                           -             -
+master.masterGain          [Master]                           gain                      -                         [0xB0, 0x32]                                           -             -
+mixerLine.Left.equalizerRack.eqBass[EqualizerRack1_[Channel1]_Effect1]parameter1                -                         lsb: [0xB0, 0x28]  msb: [0xB0, 0x08]                   -             -
+mixerLine.Left.equalizerRack.eqMid[EqualizerRack1_[Channel1]_Effect1]parameter2                -                         lsb: [0xB0, 0x29]  msb: [0xB0, 0x09]                   -             -
+mixerLine.Left.equalizerRack.eqTreble[EqualizerRack1_[Channel1]_Effect1]parameter3                -                         lsb: [0xB0, 0x2A]  msb: [0xB0, 0x0A]                   -             -
+mixerLine.Left.filter      [QuickEffectRack1_[Channel1]]      super1                    -                         lsb: [0xB0, 0x2F]  msb: [0xB0, 0x0F]                   -             -
+mixerLine.Left.lineFader   [Channel1]                         volume                    -                         lsb: [0xB0, 0x27]  msb: [0xB0, 0x07]                   -             -
+mixerLine.Right.equalizerRack.eqBass[EqualizerRack1_[Channel2]_Effect1]parameter1                -                         lsb: [0xB0, 0x2C]  msb: [0xB0, 0x0C]                   -             -
+mixerLine.Right.equalizerRack.eqMid[EqualizerRack1_[Channel2]_Effect1]parameter2                -                         lsb: [0xB0, 0x2D]  msb: [0xB0, 0x0D]                   -             -
+mixerLine.Right.equalizerRack.eqTreble[EqualizerRack1_[Channel2]_Effect1]parameter3                -                         lsb: [0xB0, 0x2E]  msb: [0xB0, 0x0E]                   -             -
+mixerLine.Right.filter     [QuickEffectRack1_[Channel2]]      super1                    -                         lsb: [0xB0, 0x30]  msb: [0xB0, 0x10]                   -             -
+mixerLine.Right.lineFader  [Channel2]                         volume                    -                         lsb: [0xB0, 0x2B]  msb: [0xB0, 0x0B]                   -             -
