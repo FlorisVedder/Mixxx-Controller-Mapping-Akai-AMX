@@ -272,12 +272,22 @@ loads:
 
 ```sh
 curl -L -o midi-components-0-inout.js \
-    https://raw.githubusercontent.com/FlorisVedder/mixxx/support-dynamic-binding-components/res/controllers/midi-components-0.0.js
+    https://raw.githubusercontent.com/FlorisVedder/mixxx-midiInput/support-dynamic-binding-components/res/controllers/midi-components-0.0.js
 ```
 
 The `inout` qualifier marks what the fork adds — JavaScript-side  
 `midiIn`/`midiOut` registration — and keeps the name distinct from the  
 stock `midi-components-0.0.js` that Mixxx itself ships.  
+
+**Keep the copy current.** `midi-components-0-inout.js` must always be a  
+verbatim copy of the most recent `res/controllers/midi-components-0.0.js`  
+from the PR's head branch (`FlorisVedder/mixxx-midiInput`, branch  
+`support-dynamic-binding-components` — the URL above). The file is  
+gitignored: never edit it and never commit it; when the PR updates,  
+re-run the command and replace the local copy. The AMX depends on the  
+JS-side registration this branch adds: crossfader, filter, line faders  
+and EQ knobs all bind through the nested `{msb, lsb}` input form, so a  
+stock or stale copy silently unbinds those pots.  
 
 **3. Copy the files** into the user presets folder — Preferences →  
 Controllers → *Open User Preset Folder*, or directly: Linux  
@@ -294,8 +304,17 @@ the Akai AMX → load the *Akai AMX (FV)* preset.
 - [AGENTS.md](AGENTS.md) in the repository root is the standard this  
   mapping follows: project structure, code style and the verification  
   workflow.  
-- The repository carries npm tooling (`package.json`, ESLint) for linting  
-  the scripts during development (`npm ci` to install).  
+- The repository carries npm tooling: `package.json` with ESLint 10 and a  
+  flat `eslint.config.js` covering the mapping script (Mixxx QJSEngine  
+  scope with the VM globals declared) and the Node tools (`npm ci` to  
+  install, `npm run lint` to lint).  
+- `tools/dump-bindings.js` snapshots every resolved MIDI binding;  
+  `tools/amx-bindings-baseline.txt` is the committed baseline. After any  
+  change, run  
+  `node tools/dump-bindings.js --compare tools/amx-bindings-baseline.txt`:  
+  exit 0 means the resolved bindings are unchanged (wire-neutral), exit 1  
+  means they differ, which is acceptable only in a deliberate  
+  behavior-fix commit (regenerate the baseline in that same commit).  
 - Binding changes are verified on the hardware with `--controller-debug`;  
   the observed wire facts live in the hardware section above and are kept  
   in sync with the mapping.  
@@ -315,9 +334,6 @@ the Akai AMX → load the *Akai AMX (FV)* preset.
 - **Touch controls unused** — the nine capacitive surfaces and the Touch  
   button are not bound; the hardware gate still applies.  
 - **Panel/View button unbound** — no function assigned yet.  
-- **Repository still ships the library** — until the rename, the repo  
-  carries the central `midi-components-0-FV.js` copy; it moves to the  
-  fetch step documented above.  
 
 ## Links and license
 

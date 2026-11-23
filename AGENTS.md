@@ -41,14 +41,18 @@ framework classes as IIFE modules inside the namespace.
 plus the PR #15491 additions (JS-side `midiIn`/`midiOut` registration). The  
 qualifier marks what the fork adds and keeps the name distinct from the  
 stock `midi-components-0.js` that Mixxx itself ships. Name confirmed  
-November 2026: lowercase `inout`. (The existing repos still carry the old  
-name `midi-components-0-FV.js` until the rename.)
+November 2026: lowercase `inout`. The rename is being  
+executed (file, XML entries and READMEs together).
 - The library is **not shipped or symlinked in the mapping repos** — each  
 repository documents a setup step: fetch the file from the PR #15491 branch  
 (mixxxdj/mixxx#15491) and place it next to the mapping scripts under the  
 name above; the mapping XML loads it before the mapping script. One  
 authoritative source (the PR), no symlink breakage on GitHub or fresh  
-clones, no per-repo drift.
+clones, no per-repo drift. The local copy is a verbatim, gitignored file:  
+always the most recent `res/controllers/midi-components-0.0.js` from the  
+PR's head branch (`FlorisVedder/mixxx-midiInput`, branch  
+`support-dynamic-binding-components`) — never edit or commit it; re-fetch  
+and replace the copy whenever the PR updates.
 - Each repository carries a `README.md` describing the controller, its  
 hardware facts and conventions (channels, control layout, LED  
 conventions, differentiations), the setup step above, tooling, license,  
@@ -102,7 +106,8 @@ concentrate there — may split into two commits: flat controls first,
 multi-signal forms second). Then AMX, porting the validated pattern.  
 Both binding forms (§4) coexist mid-migration — they never interact per  
 control — so every commit leaves the mapping loadable. Wire-neutrality  
-gate per stage: the resolved binding table must diff empty against the  
+gate per stage (command in §11 step 6): the resolved binding table must  
+diff empty against the  
 previous commit; shift on/off is smoke-tested each stage; migration  
 commits carry only migration changes (fixes ship separately). Layout  
 migration precedes the ShiftButton port (§6) so neither project's  
@@ -143,8 +148,10 @@ user: AMX `pflPressOnly`). **Only** when the signals genuinely route to
 different methods — not for looks; picking the array form instead silently  
 changes edge semantics. Literal (VCI-400 pitch fader, 14-bit):
   ```js
-  midiIn: {'msb': [INPUT.pitchMSB.continuesControl, INPUT.pitchMSB.controlNumber],
-           'lsb': [INPUT.pitchLSB.continuesControl, INPUT.pitchLSB.controlNumber]},
+  const options = {
+      midiIn: {'msb': [INPUT.pitchMSB.continuesControl, INPUT.pitchMSB.controlNumber],
+               'lsb': [INPUT.pitchLSB.continuesControl, INPUT.pitchLSB.controlNumber]},
+  };
   ```
 
 - Every LED-capable control declares `midiOut` + `outKey`.  
@@ -327,10 +334,16 @@ After changing a mapping:
 
 5. Verify with `--controller-debug`: expected press/release pairs, LED lines  
  per state change, no unexpected reconnect lines.
-6. Record new hardware facts in the repository's README (hardware
+6. Run the repository's wired-in quality tooling where shipped: the  
+ wire-neutrality gate snapshot of every resolved MIDI binding  
+ (`node tools/dump-bindings.js --compare  
+ tools/<preset>-bindings-baseline.txt`) must diff empty after every  
+ change (exit 0); a differing resolved table is acceptable only in a  
+ deliberate behavior-fix commit, landing together with a regenerated  
+ baseline in that same commit. `npm run lint` must pass.
+7. Record new hardware facts in the repository's README (hardware
  section) — the repo carries the code, the README carries the wire facts.
  READMEs are regenerated from the knowledge masters on demand.
- facts.
 
 ## 12. Code style (cross-project section)
 
@@ -355,12 +368,11 @@ a mature ecosystem's own standards are evidence too.
 
 ## 13. Current state per mapping (evidence base)
 
-
 | Axis         | AMX                     | DN-SC-2000                    | VCI-400                        |
 | ------------ | ----------------------- | ----------------------------- | ------------------------------ |
-| Layout style | arrays + `getControl`   | arrays + `getControl`         | **Element objects** ✓ standard |
-| Shift        | observer module         | shared closure, asymmetric    | shared closure, ×4 duplication |
-| Settings     | none                    | 7 options ✓ standard          | 6 options                      |
+| Layout style | arrays + `getControl`   | arrays + `getControl`         | **Element objects** standard   |
+| Shift        | observer module         | shared closure, asymmetric    | shared closure, 4x duplication |
+| Settings     | none                    | 7 options standard            | 6 options                      |
 | LED outKeys  | 0                       | 7                             | 11                             |
 | FX           | —                       | custom `EffectUnit` container | custom `FX` container          |
 | Decks/layers | layered deckMappingList | 2 layers, bind-all            | 4 decks, bind-all              |
