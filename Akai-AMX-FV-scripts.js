@@ -8,9 +8,10 @@
 var AMXFV = {};
 AMXFV.midiChannel = 0;
 
-const NOTE_ON = 0x90 + AMXFV.midiChannel;
+// MIDI 1.0 Channel Voice message classes (status byte high nibble), in spec order.
 const NOTE_OFF = 0x80 + AMXFV.midiChannel;
-const CONTROL_NUMBER    = 0xB0 + AMXFV.midiChannel;
+const NOTE_ON = 0x90 + AMXFV.midiChannel;
+const CONTROL_CHANGE = 0xB0 + AMXFV.midiChannel;
 const SWITCH_ON = 0x01;
 const VALUE_ON = 0X7F;
 const VALUE_OFF = 0X00;
@@ -192,10 +193,10 @@ AMXFV.shutdown = function () {
     this.deckExtras.shutdown();
     this.global.shutdown();
 
-    AMXFV.vuMeterUpdate(CONTROL_NUMBER, AMXFV.deckMappingList[0].getControl('vuMeter'), 0)
-    AMXFV.vuMeterUpdate(CONTROL_NUMBER, AMXFV.deckMappingList[1].getControl('vuMeter'), 0)
-    AMXFV.vuMeterUpdate(CONTROL_NUMBER, AMXFV.globalMapping.getControl('vuMeterMasterL'), 0)
-    AMXFV.vuMeterUpdate(CONTROL_NUMBER, AMXFV.globalMapping.getControl('vuMeterMasterR'), 0)
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, AMXFV.deckMappingList[0].getControl('vuMeter'), 0)
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, AMXFV.deckMappingList[1].getControl('vuMeter'), 0)
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, AMXFV.globalMapping.getControl('vuMeterMasterL'), 0)
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, AMXFV.globalMapping.getControl('vuMeterMasterR'), 0)
 };
 
 ////////////////////////////////////////////////////////////////////////
@@ -238,7 +239,7 @@ AMXFV.Global.prototype = new components.ComponentContainer();
 AMXFV.Library = function(mapping) {
 
     this.browse = new components.Encoder({
-        midiIn: [CONTROL_NUMBER, mapping.getControl('browseTurn')],
+        midiIn: [CONTROL_CHANGE, mapping.getControl('browseTurn')],
         input: function (channel, control, value, status, group) {
             if (value === 1) {
                 this.inSetParameter(1);
@@ -303,24 +304,24 @@ AMXFV.Library.prototype = new components.ComponentContainer();
 AMXFV.Master = function(mapping) {
 
     this.cueMix = new components.Pot({
-        midiIn: [CONTROL_NUMBER, mapping.getControl('cueMix')],
+        midiIn: [CONTROL_CHANGE, mapping.getControl('cueMix')],
         inKey: `headMix`
     });
 
     this.cueGain = new components.Pot({
-        midiIn: [CONTROL_NUMBER, mapping.getControl('cueGain')],
+        midiIn: [CONTROL_CHANGE, mapping.getControl('cueGain')],
         inKey: `headGain`
     });
 
     this.masterGain = new components.Pot({
-        midiIn: [CONTROL_NUMBER, mapping.getControl('master')],
+        midiIn: [CONTROL_CHANGE, mapping.getControl('master')],
         inKey: `gain`
     });
 
     let crossFaderReverse = false;
 
     this.crossFaderReverseButton = new components.Button({
-        midiIn: [CONTROL_NUMBER, mapping.getControl('xfadeRevSwitch')],
+        midiIn: [CONTROL_CHANGE, mapping.getControl('xfadeRevSwitch')],
         input: function (channel, control, value, status, group) {
             if (value === SWITCH_ON) {
                 engine.setValue(this.group, 'crossfader', -1 * engine.getValue(this.group, 'crossfader'))
@@ -333,7 +334,7 @@ AMXFV.Master = function(mapping) {
     });
 
     this.crossFader = new components.Pot({
-        midiIn: {'lsb': [CONTROL_NUMBER, mapping.getControl('crossFaderLSB')], 'msb': [CONTROL_NUMBER, mapping.getControl('crossFaderMSB')]},
+        midiIn: {'lsb': [CONTROL_CHANGE, mapping.getControl('crossFaderLSB')], 'msb': [CONTROL_CHANGE, mapping.getControl('crossFaderMSB')]},
         inKey: 'crossfader',
         inputMSB: function(channel, control, value, status, group) {
             if (crossFaderReverse === true) {
@@ -376,13 +377,13 @@ AMXFV.MixerLine = function (channelMapping) {
     this.equalizerRack = new AMXFV.EqualizerRack(channelMapping, 1);
 
     this.filter = new components.Pot({
-        midiIn: {'lsb': [CONTROL_NUMBER, channelMapping.getControl('filterLSB')], 'msb': [CONTROL_NUMBER, channelMapping.getControl('filterMSB')]},
+        midiIn: {'lsb': [CONTROL_CHANGE, channelMapping.getControl('filterLSB')], 'msb': [CONTROL_CHANGE, channelMapping.getControl('filterMSB')]},
         inKey: `super1`,
         group: `[QuickEffectRack1_[Channel${channelMapping.getGroupNumber()}]]`
     });
 
     this.lineFader = new components.Pot({
-        midiIn: {'lsb': [CONTROL_NUMBER, channelMapping.getControl('lineFaderLSB')], 'msb': [CONTROL_NUMBER, channelMapping.getControl('lineFaderMSB')]},
+        midiIn: {'lsb': [CONTROL_CHANGE, channelMapping.getControl('lineFaderLSB')], 'msb': [CONTROL_CHANGE, channelMapping.getControl('lineFaderMSB')]},
         inKey: 'volume'
     });
 
@@ -407,17 +408,17 @@ AMXFV.EqualizerRack = function(channelMapping, rackNumber) {
     // @TODO provide support for touch control
 
     this.eqTreble = new components.Pot({
-        midiIn: {'lsb': [CONTROL_NUMBER, channelMapping.getControl('eqTrebleLSB')], 'msb': [CONTROL_NUMBER, channelMapping.getControl('eqTrebleMSB')]},
+        midiIn: {'lsb': [CONTROL_CHANGE, channelMapping.getControl('eqTrebleLSB')], 'msb': [CONTROL_CHANGE, channelMapping.getControl('eqTrebleMSB')]},
         inKey: `parameter3`
     });
 
     this.eqMid = new components.Pot({
-        midiIn: {'lsb': [CONTROL_NUMBER, channelMapping.getControl('eqMidLSB')], 'msb': [CONTROL_NUMBER, channelMapping.getControl('eqMidMSB')]},
+        midiIn: {'lsb': [CONTROL_CHANGE, channelMapping.getControl('eqMidLSB')], 'msb': [CONTROL_CHANGE, channelMapping.getControl('eqMidMSB')]},
         inKey: 'parameter2'
     });
 
     this.eqBass = new components.Pot({
-        midiIn: {'lsb': [CONTROL_NUMBER, channelMapping.getControl('eqBassLSB')], 'msb': [CONTROL_NUMBER, channelMapping.getControl('eqBassMSB')]},
+        midiIn: {'lsb': [CONTROL_CHANGE, channelMapping.getControl('eqBassLSB')], 'msb': [CONTROL_CHANGE, channelMapping.getControl('eqBassMSB')]},
         inKey: 'parameter1'
     });
 
@@ -445,7 +446,7 @@ AMXFV.DeckBasics = function (channelMapping) {
     // This is in DeckBasics instead of MixerLine because it doubles in shift as pitch,
     // and it can be swapped out for other functionality in a Deck specific layer.
     this.gain = new components.Encoder({
-        midiIn: [CONTROL_NUMBER, channelMapping.getControl('gain')],
+        midiIn: [CONTROL_CHANGE, channelMapping.getControl('gain')],
         parameterStep: .02,
         input: function (channel, control, value, status, group) {
             if (value === ENCODER_RIGHT) {
@@ -512,7 +513,7 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
     components.Deck.call(this, channelMapping.getGroupNumber());
 
     this.playPosition = new components.Encoder({
-        midiIn: [CONTROL_NUMBER, mapping.getControl('browseTurn')],
+        midiIn: [CONTROL_CHANGE, mapping.getControl('browseTurn')],
         inKey: "playposition",
         input: function (channel, control, value, status, group) {
             if (value === ENCODER_RIGHT) {
@@ -541,7 +542,7 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
     });
 
     this.beatloopSize = new components.Encoder({
-        midiIn: [CONTROL_NUMBER, channelMapping.getControl('gain', leftDeckMapping.getIndex())],
+        midiIn: [CONTROL_CHANGE, channelMapping.getControl('gain', leftDeckMapping.getIndex())],
         input: function (channel, control, value, status, group) {
             if (value === ENCODER_RIGHT) {
                 this.inSetParameter(this.inGetParameter() * 2);
@@ -553,7 +554,7 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
     });
 
     this.beatjumpSize = new components.Encoder({
-        midiIn: [CONTROL_NUMBER, channelMapping.getControl('gain', rightDeckMapping.getIndex())],
+        midiIn: [CONTROL_CHANGE, channelMapping.getControl('gain', rightDeckMapping.getIndex())],
         input: function (channel, control, value, status, group) {
             if (value === ENCODER_RIGHT) {
                 this.inSetParameter(this.inGetParameter() * 2);
@@ -772,16 +773,16 @@ AMXFV.LayerButton = (function () {
 
 AMXFV.vuMeterUpdateLine = function(value, group, control) {
     let channelMapping = AMXFV.getMappingForGroup(group);
-    AMXFV.vuMeterUpdate(CONTROL_NUMBER, channelMapping.getControl('vuMeter'), value)
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, channelMapping.getControl('vuMeter'), value)
 };
 
 AMXFV.vuMeterUpdateMaster = function(value, group, control) {
     let globalMapping = AMXFV.getMappingForGroup(group);
     if (control === 'vu_meter_left') {
-        AMXFV.vuMeterUpdate(CONTROL_NUMBER, globalMapping.getControl('vuMeterMasterL'), value);
+        AMXFV.vuMeterUpdate(CONTROL_CHANGE, globalMapping.getControl('vuMeterMasterL'), value);
     }
     if (control === 'vu_meter_right') {
-        AMXFV.vuMeterUpdate(CONTROL_NUMBER, globalMapping.getControl('vuMeterMasterR'), value)
+        AMXFV.vuMeterUpdate(CONTROL_CHANGE, globalMapping.getControl('vuMeterMasterR'), value)
     }
 };
 
