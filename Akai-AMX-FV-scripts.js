@@ -366,8 +366,8 @@ AMXFV.init = function () {
 
     // The basics: play, que, sync and load.
     this.deckBasics = new components.ComponentContainer();
-    this.deckBasics.Left = new AMXFV.DeckBasics(leftDeckMapping);
-    this.deckBasics.Right = new AMXFV.DeckBasics(rightDeckMapping);
+    this.deckBasics.Left = new AMXFV.DeckBasics(this.factory.getMidiMap('midiMapDeckLeft'));
+    this.deckBasics.Right = new AMXFV.DeckBasics(this.factory.getMidiMap('midiMapDeckRight'));
 
     // Deck Extras: pitch bend (rate), loop, beatjump and playposition.
     this.deckExtras = new components.ComponentContainer();
@@ -660,16 +660,18 @@ AMXFV.EqualizerRack.prototype = new components.ComponentContainer();
  * This should be de default for the controller.
  * Switching to DeckExtra's can be done by the layer button (search) button on the controller.
  *
- * @param {AMXFV.groupMapping} channelMapping
- *   Instance of group mapping object.
+ * @param {AMXFV.midiMapDeckLeft|AMXFV.midiMapDeckRight} midiMap
+ *   Instance of the per-side deck map object.
  */
-AMXFV.DeckBasics = function (channelMapping) {
-    components.Deck.call(this, channelMapping.getGroupNumber());
+AMXFV.DeckBasics = function (midiMap) {
+    const INPUT = midiMap.input;
+
+    components.Deck.call(this, midiMap.getGroupNumber());
 
     // This is in DeckBasics instead of MixerLine because it doubles in shift as pitch,
     // and it can be swapped out for other functionality in a Deck specific layer.
     this.gain = new components.Encoder({
-        midiIn: [CONTROL_CHANGE, channelMapping.getControl('gain')],
+        midiIn: [INPUT.gain.controlChange, INPUT.gain.controlNumber],
         parameterStep: .02,
         input: function (channel, control, value) {
             if (value === ENCODER_RIGHT) {
@@ -689,24 +691,24 @@ AMXFV.DeckBasics = function (channelMapping) {
     });
 
     this.syncButton = new components.SyncButton({
-        midiIn: [[NOTE_ON, channelMapping.getControl('sync')], [NOTE_OFF, channelMapping.getControl('sync')]],
-        midiOut: [NOTE_ON, channelMapping.getControl('sync')],
+        midiIn: [[INPUT.sync.noteOn, INPUT.sync.controlNumber], [INPUT.sync.noteOff, INPUT.sync.controlNumber]],
+        midiOut: [INPUT.sync.noteOn, INPUT.sync.controlNumber],
     });
 
     this.cueButton = new components.CueButton({
-        midiIn: [[NOTE_ON, channelMapping.getControl('cue')],[NOTE_OFF, channelMapping.getControl('cue')]],
-        midiOut: [NOTE_ON, channelMapping.getControl('cue')],
+        midiIn: [[INPUT.cue.noteOn, INPUT.cue.controlNumber],[INPUT.cue.noteOff, INPUT.cue.controlNumber]],
+        midiOut: [INPUT.cue.noteOn, INPUT.cue.controlNumber],
     });
 
     this.playButton = new components.PlayButton({
-        midiIn: [[NOTE_ON, channelMapping.getControl('play')], [NOTE_OFF, channelMapping.getControl('play')]],
-        midiOut: [NOTE_ON, channelMapping.getControl('play')]
+        midiIn: [[INPUT.play.noteOn, INPUT.play.controlNumber], [INPUT.play.noteOff, INPUT.play.controlNumber]],
+        midiOut: [INPUT.play.noteOn, INPUT.play.controlNumber]
     });
 
     this.pflButton = new components.Button({
         midiIn: {
-            on:  [NOTE_ON, channelMapping.getControl('pflPressOnly')],
-            off: [NOTE_OFF, channelMapping.getControl('pflPressOnly')],
+            on:  [INPUT.pflPressOnly.noteOn, INPUT.pflPressOnly.controlNumber],
+            off: [INPUT.pflPressOnly.noteOff, INPUT.pflPressOnly.controlNumber],
         },
         inKey: 'pfl',
         inputOn:  function() { this.inSetValue(true); },
