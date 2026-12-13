@@ -6,12 +6,16 @@
  * @see https://github.com/mixxxdj/mixxx/wiki/Midi-Scripting#script-file-header
  */
 var AMXFV = {};
-AMXFV.midiChannel = 0;
+// Human 1-based MIDI channel number, like the DN midiChannel setting.
+// The AMX sends everything on one channel; the status-byte low nibble
+// is one less (see the Element class below).
+AMXFV.midiChannel = 1;
 
 // MIDI 1.0 Channel Voice message classes (status byte high nibble), in spec order.
-const NOTE_OFF = 0x80 + AMXFV.midiChannel;
-const NOTE_ON = 0x90 + AMXFV.midiChannel;
-const CONTROL_CHANGE = 0xB0 + AMXFV.midiChannel;
+const NOTE_OFF = 0x80 + AMXFV.midiChannel - 1;
+const NOTE_ON = 0x90 + AMXFV.midiChannel - 1;
+const CONTROL_CHANGE = 0xB0 + AMXFV.midiChannel - 1;
+const PITCH_BEND = 0xE0 + AMXFV.midiChannel - 1;
 const SWITCH_ON = 0x01;
 const VALUE_ON = 0X7F;
 const VALUE_OFF = 0X00;
@@ -121,6 +125,103 @@ AMXFV.groupMapping.prototype = AMXFV.GlobalMapping.prototype;
 
 ////////////////////////////////////////////////////////////////////////
 //*                                                                  *//
+//*      Hardware layout — Element objects (AGENTS.md section 3)     *//
+//*                                                                  *//
+////////////////////////////////////////////////////////////////////////
+
+/**
+ * Base of the hardware layout: the shared Element class (standard
+ * section 3). One Element per control number and 1-based MIDI channel,
+ * computing the per-signal-class status words once. Verbatim the
+ * VCI-400 class, so the Element contract stays identical across all
+ * mappings.
+ */
+AMXFV.midiMapBase = function () {
+    this.Element = function (midiChannel, controlNumber) {
+        let midiIncrement = midiChannel - 1;
+        this.controlNumber = controlNumber;
+        // MIDI 1.0 Channel Voice status getters, in spec order.
+        this.noteOff = NOTE_OFF + midiIncrement;
+        this.noteOn = NOTE_ON + midiIncrement;
+        this.controlChange = CONTROL_CHANGE + midiIncrement;
+        this.pitchBend = PITCH_BEND + midiIncrement;
+    };
+};
+
+/**
+ * Controller base of the AMX maps: the shared plan, held exactly
+ * once; plan only, the concrete maps below own the Element tables.
+ *
+ * Unlike the channel-per-side DN the AMX sends everything on one
+ * channel: its per-side controls are control-number pairs instead,
+ * so the side rides on the instance axis of the per-side maps
+ * (deck sections, later stages) like the DN control side.
+ */
+AMXFV.midiMapBaseAMX = function (instance) {
+    this.prototype = AMXFV.midiMapBase;
+    this.prototype.call(this);
+
+    this.channel = AMXFV.midiChannel;
+    this.instance = instance;
+
+    const GROUP_NUMBERS = {
+        'Left': 1,
+        'Right': 2,
+    };
+    this.getGroupNumber = function () {
+        return GROUP_NUMBERS[instance];
+    };
+};
+
+/**
+ * The global map: the global section, a single channel section, so
+ * no instance axis (VCI-like); the search (layer) buttons are two
+ * distinct hardware controls, named by their side.
+ */
+AMXFV.midiMapGlobal = function () {
+    this.prototype = AMXFV.midiMapBaseAMX;
+    this.prototype.call(this);
+
+    this.input = {
+        'shift': new this.Element(this.channel, 0x00),
+        'searchLeft': new this.Element(this.channel, 0x02),
+        'searchRight': new this.Element(this.channel, 0x03),
+    };
+};
+
+/**
+ * The only place map instances are built (standard section 3):
+ * constructs each instance on first request and caches it, so every
+ * consumer of a channel plan receives the same instance. A MIDI map
+ * is the controller's passive message table; the mapping itself
+ * lives in the components.
+ */
+AMXFV.factory = {
+    getMidiMap: function(type, instance){
+        if (typeof(this.midiMapStorage) === 'undefined') {
+            this.midiMapStorage = [];
+        }
+        if (typeof(instance) !== 'undefined') {
+            return this.getMidiMapForInstance(type, instance);
+        }
+        if (typeof(this.midiMapStorage[type]) === 'undefined') {
+            this.midiMapStorage[type] = new AMXFV[type]();
+        }
+        return this.midiMapStorage[type];
+    },
+    getMidiMapForInstance: function (type, instance) {
+        if (typeof(this.midiMapStorage[type]) === 'undefined') {
+            this.midiMapStorage[type] = [];
+        }
+        if (typeof(this.midiMapStorage[type][instance]) === 'undefined') {
+            this.midiMapStorage[type][instance] = new AMXFV[type](instance);
+        }
+        return this.midiMapStorage[type][instance];
+    }
+};
+
+////////////////////////////////////////////////////////////////////////
+//*                                                                  *//
 //*                Required  Mixxx javascript methods                *//
 //*                                                                  *//
 ////////////////////////////////////////////////////////////////////////
@@ -139,7 +240,7 @@ AMXFV.init = function () {
     leftDeckMapping = this.deckMappingList[0];
     rightDeckMapping = this.deckMappingList[1];
 
-    this.global = new AMXFV.Global(this.globalMapping);
+    this.global = new AMXFV.Global(this.factory.getMidiMap('midiMapGlobal'));
     this.library = new AMXFV.Library(this.globalMapping);
     this.master = new AMXFV.Master(this.globalMapping);
 
@@ -210,26 +311,26 @@ AMXFV.shutdown = function () {
  *
  * To place global components not related to mixxx controls, e.g. the shift button and buttons to activate layers.
  */
-AMXFV.Global = function(mapping) {
+AMXFV.Global = function (midiMap) {
+    const INPUT = midiMap.input;
 
-        this.shiftButton = new AMXFV.ShiftButton({
-            midiIn: [[NOTE_ON, mapping.getControl('shift')], [NOTE_OFF, mapping.getControl('shift')]],
-        });
+    this.shiftButton = new AMXFV.ShiftButton({
+        midiIn: [[INPUT.shift.noteOn, INPUT.shift.controlNumber], [INPUT.shift.noteOff, INPUT.shift.controlNumber]],
+    });
 
-        this.layer1 = new AMXFV.LayerButton({
-            midiIn: [[NOTE_ON, mapping.getControl('search', leftDeckMapping.getIndex())], [NOTE_OFF, mapping.getControl('search', leftDeckMapping.getIndex())]],
-        });
+    this.layer1 = new AMXFV.LayerButton({
+        midiIn: [[INPUT.searchLeft.noteOn, INPUT.searchLeft.controlNumber], [INPUT.searchLeft.noteOff, INPUT.searchLeft.controlNumber]],
+    });
 
-        this.layer2 = new AMXFV.LayerButton({
-            midiIn: [[NOTE_ON, mapping.getControl('search', rightDeckMapping.getIndex())], [NOTE_OFF, mapping.getControl('search', rightDeckMapping.getIndex())]],
-        });
+    this.layer2 = new AMXFV.LayerButton({
+        midiIn: [[INPUT.searchRight.noteOn, INPUT.searchRight.controlNumber], [INPUT.searchRight.noteOff, INPUT.searchRight.controlNumber]],
+    });
 
-        this.reconnectComponents(function (component) {
-            if (component.group === undefined) {
-                component.group = "[Global]";
-            }
-        });
-
+    this.reconnectComponents(function (component) {
+        if (component.group === undefined) {
+            component.group = "[Global]";
+        }
+    });
 };
 AMXFV.Global.prototype = new components.ComponentContainer();
 
