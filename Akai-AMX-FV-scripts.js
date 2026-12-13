@@ -240,7 +240,7 @@ AMXFV.Library = function(mapping) {
 
     this.browse = new components.Encoder({
         midiIn: [CONTROL_CHANGE, mapping.getControl('browseTurn')],
-        input: function (channel, control, value, status, group) {
+        input: function (channel, control, value) {
             if (value === 1) {
                 this.inSetParameter(1);
             } else if (value === 127) {
@@ -322,7 +322,7 @@ AMXFV.Master = function(mapping) {
 
     this.crossFaderReverseButton = new components.Button({
         midiIn: [CONTROL_CHANGE, mapping.getControl('xfadeRevSwitch')],
-        input: function (channel, control, value, status, group) {
+        input: function (channel, control, value) {
             if (value === SWITCH_ON) {
                 engine.setValue(this.group, 'crossfader', -1 * engine.getValue(this.group, 'crossfader'))
                 crossFaderReverse = true;
@@ -448,7 +448,7 @@ AMXFV.DeckBasics = function (channelMapping) {
     this.gain = new components.Encoder({
         midiIn: [CONTROL_CHANGE, channelMapping.getControl('gain')],
         parameterStep: .02,
-        input: function (channel, control, value, status, group) {
+        input: function (channel, control, value) {
             if (value === ENCODER_RIGHT) {
                 this.inSetParameter(this.inGetParameter() + this.parameterStep);
             } else if (value === ENCODER_LEFT) {
@@ -515,7 +515,7 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
     this.playPosition = new components.Encoder({
         midiIn: [CONTROL_CHANGE, mapping.getControl('browseTurn')],
         inKey: "playposition",
-        input: function (channel, control, value, status, group) {
+        input: function (channel, control, value) {
             if (value === ENCODER_RIGHT) {
                 this.inSetParameter(this.inGetParameter() + this.parameterStep);
             } else if (value === ENCODER_LEFT) {
@@ -543,7 +543,7 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
 
     this.beatloopSize = new components.Encoder({
         midiIn: [CONTROL_CHANGE, channelMapping.getControl('gain', leftDeckMapping.getIndex())],
-        input: function (channel, control, value, status, group) {
+        input: function (channel, control, value) {
             if (value === ENCODER_RIGHT) {
                 this.inSetParameter(this.inGetParameter() * 2);
             } else if (value === ENCODER_LEFT) {
@@ -555,7 +555,7 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
 
     this.beatjumpSize = new components.Encoder({
         midiIn: [CONTROL_CHANGE, channelMapping.getControl('gain', rightDeckMapping.getIndex())],
-        input: function (channel, control, value, status, group) {
+        input: function (channel, control, value) {
             if (value === ENCODER_RIGHT) {
                 this.inSetParameter(this.inGetParameter() * 2);
             } else if (value === ENCODER_LEFT) {
@@ -660,7 +660,7 @@ AMXFV.ShiftButton = (function() {
             }
         };
 
-        this.input = function (channel, control, value, status, group) {
+        this.input = function (channel, control, value) {
             this.action = 'unshift';
             if (value === VALUE_ON) {
                 this.action = 'shift';
@@ -704,7 +704,7 @@ AMXFV.LayerButton = (function () {
         this.switchLayer = [];
 
         this.addDefaultLayer = (function (defaultLayer){
-            for (container of defaultLayer) {
+            for (let container of defaultLayer) {
                 this.addDefaultLayerContainer(container);
             }
         }).bind(this);
@@ -723,7 +723,7 @@ AMXFV.LayerButton = (function () {
         }).bind(this);
 
 
-        this.input = function (channel, control, value, status, group) {
+        this.input = function (channel, control, value) {
             if (value === VALUE_ON) {
                 disconnectLayer(this.defaultLayer);
                 connectLayer(this.switchLayer);
@@ -771,7 +771,7 @@ AMXFV.LayerButton = (function () {
 //*                                                                  *//
 ////////////////////////////////////////////////////////////////////////
 
-AMXFV.vuMeterUpdateLine = function(value, group, control) {
+AMXFV.vuMeterUpdateLine = function(value, group) {
     let channelMapping = AMXFV.getMappingForGroup(group);
     AMXFV.vuMeterUpdate(CONTROL_CHANGE, channelMapping.getControl('vuMeter'), value)
 };
