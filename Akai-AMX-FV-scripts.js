@@ -154,8 +154,9 @@ AMXFV.midiMapBase = function () {
  *
  * Unlike the channel-per-side DN the AMX sends everything on one
  * channel: its per-side controls are control-number pairs instead,
- * so the side rides on the instance axis of the per-side maps
- * (deck sections, later stages) like the DN control side.
+ * so the side rides on the map constructors of the per-side
+ * sections (midiMapDeckLeft / midiMapDeckRight) like the DN
+ * control side rides on its channel.
  */
 AMXFV.midiMapBaseAMX = function (instance) {
     this.prototype = AMXFV.midiMapBase;
@@ -236,6 +237,74 @@ AMXFV.midiMapMaster = function () {
 };
 
 /**
+ * The left deck map: the per-side hardware of the left deck
+ * side, the channel strip (eq, filter, line fader), the
+ * transport pair member (gain, sync, cue, play, pfl) and its
+ * VU meter. Split per side like the DN's midiMapFX1/FX2: two
+ * flat, lookup-free tables read better than one constructor
+ * with a per-side pair indirection. Shared by the deck-side
+ * containers via the factory, like the VCI's midiMapDecks; the
+ * table ships complete with its first consumer, like the DN's
+ * midiMapDecks (the transport and VU entries serve the later
+ * deck stages).
+ */
+AMXFV.midiMapDeckLeft = function () {
+    this.prototype = AMXFV.midiMapBaseAMX;
+    this.prototype.call(this, 'Left');
+
+    this.input = {
+        'eqTrebleMSB': new this.Element(this.channel, 0x0A),
+        'eqTrebleLSB': new this.Element(this.channel, 0x2A),
+        'eqMidMSB': new this.Element(this.channel, 0x09),
+        'eqMidLSB': new this.Element(this.channel, 0x29),
+        'eqBassMSB': new this.Element(this.channel, 0x08),
+        'eqBassLSB': new this.Element(this.channel, 0x28),
+        'filterMSB': new this.Element(this.channel, 0x0F),
+        'filterLSB': new this.Element(this.channel, 0x2F),
+        'lineFaderMSB': new this.Element(this.channel, 0x07),
+        'lineFaderLSB': new this.Element(this.channel, 0x27),
+        'gain': new this.Element(this.channel, 0x3C),
+        'sync': new this.Element(this.channel, 0x06),
+        'cue': new this.Element(this.channel, 0x08),
+        'play': new this.Element(this.channel, 0x0A),
+        'pflPressOnly': new this.Element(this.channel, 0x0C),
+    };
+    this.output = {
+        'vuMeter': new this.Element(this.channel, 0x40),
+    };
+};
+
+/**
+ * The right deck map: the right-side counterpart of
+ * midiMapDeckLeft.
+ */
+AMXFV.midiMapDeckRight = function () {
+    this.prototype = AMXFV.midiMapBaseAMX;
+    this.prototype.call(this, 'Right');
+
+    this.input = {
+        'eqTrebleMSB': new this.Element(this.channel, 0x0E),
+        'eqTrebleLSB': new this.Element(this.channel, 0x2E),
+        'eqMidMSB': new this.Element(this.channel, 0x0D),
+        'eqMidLSB': new this.Element(this.channel, 0x2D),
+        'eqBassMSB': new this.Element(this.channel, 0x0C),
+        'eqBassLSB': new this.Element(this.channel, 0x2C),
+        'filterMSB': new this.Element(this.channel, 0x10),
+        'filterLSB': new this.Element(this.channel, 0x30),
+        'lineFaderMSB': new this.Element(this.channel, 0x0B),
+        'lineFaderLSB': new this.Element(this.channel, 0x2B),
+        'gain': new this.Element(this.channel, 0x3D),
+        'sync': new this.Element(this.channel, 0x07),
+        'cue': new this.Element(this.channel, 0x09),
+        'play': new this.Element(this.channel, 0x0B),
+        'pflPressOnly': new this.Element(this.channel, 0x0D),
+    };
+    this.output = {
+        'vuMeter': new this.Element(this.channel, 0x41),
+    };
+};
+
+/**
  * The only place map instances are built (standard section 3):
  * constructs each instance on first request and caches it, so every
  * consumer of a channel plan receives the same instance. A MIDI map
@@ -292,8 +361,8 @@ AMXFV.init = function () {
 
     // The mixer controls: fader, filter and eq.
     this.mixerLine = new components.ComponentContainer();
-    this.mixerLine.Left = new AMXFV.MixerLine(leftDeckMapping);
-    this.mixerLine.Right = new AMXFV.MixerLine(rightDeckMapping);
+    this.mixerLine.Left = new AMXFV.MixerLine(leftDeckMapping, this.factory.getMidiMap('midiMapDeckLeft'));
+    this.mixerLine.Right = new AMXFV.MixerLine(rightDeckMapping, this.factory.getMidiMap('midiMapDeckRight'));
 
     // The basics: play, que, sync and load.
     this.deckBasics = new components.ComponentContainer();
@@ -519,21 +588,27 @@ AMXFV.Master.prototype = new components.ComponentContainer();
  * Constructor for a channel on the mixer with controls like eq, volume etc.
  *
  * @param {AMXFV.groupMapping} channelMapping
- *   Instance of group mapping object.
+ *   Instance of group mapping object. Interim: only the
+ *   EqualizerRack child construction consumes it, until the
+ *   child's own stage swaps the child to the map.
+ * @param {AMXFV.midiMapDeckLeft|AMXFV.midiMapDeckRight} midiMap
+ *   Instance of the per-side deck map object.
  */
-AMXFV.MixerLine = function (channelMapping) {
-    components.Deck.call(this, channelMapping.getGroupNumber());
+AMXFV.MixerLine = function (channelMapping, midiMap) {
+    const INPUT = midiMap.input;
+
+    components.Deck.call(this, midiMap.getGroupNumber());
 
     this.equalizerRack = new AMXFV.EqualizerRack(channelMapping, 1);
 
     this.filter = new components.Pot({
-        midiIn: {'lsb': [CONTROL_CHANGE, channelMapping.getControl('filterLSB')], 'msb': [CONTROL_CHANGE, channelMapping.getControl('filterMSB')]},
+        midiIn: {'lsb': [INPUT.filterLSB.controlChange, INPUT.filterLSB.controlNumber], 'msb': [INPUT.filterMSB.controlChange, INPUT.filterMSB.controlNumber]},
         inKey: `super1`,
-        group: `[QuickEffectRack1_[Channel${channelMapping.getGroupNumber()}]]`
+        group: `[QuickEffectRack1_[Channel${midiMap.getGroupNumber()}]]`
     });
 
     this.lineFader = new components.Pot({
-        midiIn: {'lsb': [CONTROL_CHANGE, channelMapping.getControl('lineFaderLSB')], 'msb': [CONTROL_CHANGE, channelMapping.getControl('lineFaderMSB')]},
+        midiIn: {'lsb': [INPUT.lineFaderLSB.controlChange, INPUT.lineFaderLSB.controlNumber], 'msb': [INPUT.lineFaderMSB.controlChange, INPUT.lineFaderMSB.controlNumber]},
         inKey: 'volume'
     });
 
