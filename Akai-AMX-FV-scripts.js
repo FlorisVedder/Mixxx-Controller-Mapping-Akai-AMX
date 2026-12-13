@@ -213,6 +213,29 @@ AMXFV.midiMapLibrary = function () {
 };
 
 /**
+ * The master map: the master section, a single channel section, so
+ * no instance axis (VCI-like); the master VU pair is the section's
+ * output side, consumed by the unbuffered vuMeter helpers.
+ */
+AMXFV.midiMapMaster = function () {
+    this.prototype = AMXFV.midiMapBaseAMX;
+    this.prototype.call(this);
+
+    this.input = {
+        'cueMix': new this.Element(this.channel, 0x37),
+        'cueGain': new this.Element(this.channel, 0x33),
+        'master': new this.Element(this.channel, 0x32),
+        'xfadeRevSwitch': new this.Element(this.channel, 0x3A),
+        'crossFaderMSB': new this.Element(this.channel, 0x01),
+        'crossFaderLSB': new this.Element(this.channel, 0x21),
+    };
+    this.output = {
+        'vuMeterMasterL': new this.Element(this.channel, 0x3E),
+        'vuMeterMasterR': new this.Element(this.channel, 0x3F),
+    };
+};
+
+/**
  * The only place map instances are built (standard section 3):
  * constructs each instance on first request and caches it, so every
  * consumer of a channel plan receives the same instance. A MIDI map
@@ -265,7 +288,7 @@ AMXFV.init = function () {
 
     this.global = new AMXFV.Global(this.factory.getMidiMap('midiMapGlobal'));
     this.library = new AMXFV.Library(this.factory.getMidiMap('midiMapLibrary'));
-    this.master = new AMXFV.Master(this.globalMapping);
+    this.master = new AMXFV.Master(this.factory.getMidiMap('midiMapMaster'));
 
     // The mixer controls: fader, filter and eq.
     this.mixerLine = new components.ComponentContainer();
@@ -319,8 +342,9 @@ AMXFV.shutdown = function () {
 
     AMXFV.vuMeterUpdate(CONTROL_CHANGE, AMXFV.deckMappingList[0].getControl('vuMeter'), 0)
     AMXFV.vuMeterUpdate(CONTROL_CHANGE, AMXFV.deckMappingList[1].getControl('vuMeter'), 0)
-    AMXFV.vuMeterUpdate(CONTROL_CHANGE, AMXFV.globalMapping.getControl('vuMeterMasterL'), 0)
-    AMXFV.vuMeterUpdate(CONTROL_CHANGE, AMXFV.globalMapping.getControl('vuMeterMasterR'), 0)
+    const MASTER_OUTPUT = AMXFV.factory.getMidiMap('midiMapMaster').output;
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, MASTER_OUTPUT.vuMeterMasterL.controlNumber, 0)
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, MASTER_OUTPUT.vuMeterMasterR.controlNumber, 0)
 };
 
 ////////////////////////////////////////////////////////////////////////
@@ -426,27 +450,28 @@ AMXFV.Library.prototype = new components.ComponentContainer();
 /**
  * Constructor for the master group controls in mixxx.
  */
-AMXFV.Master = function(mapping) {
+AMXFV.Master = function (midiMap) {
+    const INPUT = midiMap.input;
 
     this.cueMix = new components.Pot({
-        midiIn: [CONTROL_CHANGE, mapping.getControl('cueMix')],
+        midiIn: [INPUT.cueMix.controlChange, INPUT.cueMix.controlNumber],
         inKey: `headMix`
     });
 
     this.cueGain = new components.Pot({
-        midiIn: [CONTROL_CHANGE, mapping.getControl('cueGain')],
+        midiIn: [INPUT.cueGain.controlChange, INPUT.cueGain.controlNumber],
         inKey: `headGain`
     });
 
     this.masterGain = new components.Pot({
-        midiIn: [CONTROL_CHANGE, mapping.getControl('master')],
+        midiIn: [INPUT.master.controlChange, INPUT.master.controlNumber],
         inKey: `gain`
     });
 
     let crossFaderReverse = false;
 
     this.crossFaderReverseButton = new components.Button({
-        midiIn: [CONTROL_CHANGE, mapping.getControl('xfadeRevSwitch')],
+        midiIn: [INPUT.xfadeRevSwitch.controlChange, INPUT.xfadeRevSwitch.controlNumber],
         input: function (channel, control, value) {
             if (value === SWITCH_ON) {
                 engine.setValue(this.group, 'crossfader', -1 * engine.getValue(this.group, 'crossfader'))
@@ -459,7 +484,7 @@ AMXFV.Master = function(mapping) {
     });
 
     this.crossFader = new components.Pot({
-        midiIn: {'lsb': [CONTROL_CHANGE, mapping.getControl('crossFaderLSB')], 'msb': [CONTROL_CHANGE, mapping.getControl('crossFaderMSB')]},
+        midiIn: {'lsb': [INPUT.crossFaderLSB.controlChange, INPUT.crossFaderLSB.controlNumber], 'msb': [INPUT.crossFaderMSB.controlChange, INPUT.crossFaderMSB.controlNumber]},
         inKey: 'crossfader',
         inputMSB: function(channel, control, value, status, group) {
             if (crossFaderReverse === true) {
@@ -902,12 +927,12 @@ AMXFV.vuMeterUpdateLine = function(value, group) {
 };
 
 AMXFV.vuMeterUpdateMaster = function(value, group, control) {
-    let globalMapping = AMXFV.getMappingForGroup(group);
+    const MASTER_OUTPUT = AMXFV.factory.getMidiMap('midiMapMaster').output;
     if (control === 'vu_meter_left') {
-        AMXFV.vuMeterUpdate(CONTROL_CHANGE, globalMapping.getControl('vuMeterMasterL'), value);
+        AMXFV.vuMeterUpdate(CONTROL_CHANGE, MASTER_OUTPUT.vuMeterMasterL.controlNumber, value);
     }
     if (control === 'vu_meter_right') {
-        AMXFV.vuMeterUpdate(CONTROL_CHANGE, globalMapping.getControl('vuMeterMasterR'), value)
+        AMXFV.vuMeterUpdate(CONTROL_CHANGE, MASTER_OUTPUT.vuMeterMasterR.controlNumber, value)
     }
 };
 
@@ -939,10 +964,6 @@ AMXFV.getMappingForGroup = function(groupName){
 
     if(groupName === '[Channel2]') {
         return this.deckMappingList[1];
-    }
-
-    if(groupName === '[Main]') {
-        return this.globalMapping;
     }
 
 }
