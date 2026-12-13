@@ -171,6 +171,12 @@ AMXFV.midiMapBaseAMX = function (instance) {
     this.getGroupNumber = function () {
         return GROUP_NUMBERS[instance];
     };
+
+    // Side-named deck numbers containers that have controls
+    // for both groups. Like the Librry container where the
+    // load buttons support another group on shift then in
+    // unshift condition.
+    this.groupNumbers = GROUP_NUMBERS;
 };
 
 /**
@@ -186,6 +192,23 @@ AMXFV.midiMapGlobal = function () {
         'shift': new this.Element(this.channel, 0x00),
         'searchLeft': new this.Element(this.channel, 0x02),
         'searchRight': new this.Element(this.channel, 0x03),
+    };
+};
+
+/**
+ * The library map: the library section, a single channel section, so
+ * no instance axis (VCI-like); the load buttons are two distinct
+ * hardware controls, named by their side like the search buttons.
+ */
+AMXFV.midiMapLibrary = function () {
+    this.prototype = AMXFV.midiMapBaseAMX;
+    this.prototype.call(this);
+
+    this.input = {
+        'browseTurn': new this.Element(this.channel, 0x3B),
+        'browseClick': new this.Element(this.channel, 0x1A),
+        'loadLeft': new this.Element(this.channel, 0x04),
+        'loadRight': new this.Element(this.channel, 0x05),
     };
 };
 
@@ -241,7 +264,7 @@ AMXFV.init = function () {
     rightDeckMapping = this.deckMappingList[1];
 
     this.global = new AMXFV.Global(this.factory.getMidiMap('midiMapGlobal'));
-    this.library = new AMXFV.Library(this.globalMapping);
+    this.library = new AMXFV.Library(this.factory.getMidiMap('midiMapLibrary'));
     this.master = new AMXFV.Master(this.globalMapping);
 
     // The mixer controls: fader, filter and eq.
@@ -337,10 +360,11 @@ AMXFV.Global.prototype = new components.ComponentContainer();
 /**
  * Constructor for the library group controls in mixxx.
  */
-AMXFV.Library = function(mapping) {
+AMXFV.Library = function (midiMap) {
+    const INPUT = midiMap.input;
 
     this.browse = new components.Encoder({
-        midiIn: [CONTROL_CHANGE, mapping.getControl('browseTurn')],
+        midiIn: [INPUT.browseTurn.controlChange, INPUT.browseTurn.controlNumber],
         input: function (channel, control, value) {
             if (value === 1) {
                 this.inSetParameter(1);
@@ -357,7 +381,7 @@ AMXFV.Library = function(mapping) {
     });
 
     this.browseClick = new components.Button({
-        midiIn: [NOTE_ON, mapping.getControl('browseClick')],
+        midiIn: [INPUT.browseClick.noteOn, INPUT.browseClick.controlNumber],
         unshift: function() {
             this.inKey = "GoToItem";
         },
@@ -367,10 +391,10 @@ AMXFV.Library = function(mapping) {
     });
 
     this.loadLeft = new components.Button({
-        midiIn: [NOTE_ON, mapping.getControl('load', leftDeckMapping.getIndex())],
+        midiIn: [INPUT.loadLeft.noteOn, INPUT.loadLeft.controlNumber],
         unshift: function() {
             this.inKey = "LoadSelectedTrack";
-            this.group = `[Channel${leftDeckMapping.getGroupNumber()}]`;
+            this.group = `[Channel${midiMap.groupNumbers.Left}]`;
         },
         shift: function() {
             this.inKey = "MoveFocusBackward";
@@ -379,10 +403,10 @@ AMXFV.Library = function(mapping) {
     });
 
     this.loadRight = new components.Button({
-        midiIn: [NOTE_ON, mapping.getControl('load', rightDeckMapping.getIndex())],
+        midiIn: [INPUT.loadRight.noteOn, INPUT.loadRight.controlNumber],
         unshift: function() {
             this.inKey = "LoadSelectedTrack";
-            this.group = `[Channel${rightDeckMapping.getGroupNumber()}]`;
+            this.group = `[Channel${midiMap.groupNumbers.Right}]`;
         },
         shift: function() {
             this.inKey = "MoveFocusForward";
