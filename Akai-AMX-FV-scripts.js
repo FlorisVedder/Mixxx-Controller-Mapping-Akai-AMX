@@ -24,104 +24,6 @@ const ENCODER_RIGHT = 0X01;
 
 ////////////////////////////////////////////////////////////////////////
 //*                                                                  *//
-//*     Central object that describes the controller.                *//
-//*                                                                  *//
-////////////////////////////////////////////////////////////////////////
-
-/**
- * Central object to store and get midi mapping values.
- */
-AMXFV.GlobalMapping = function () {
-};
-
-AMXFV.GlobalMapping.prototype = {
-    layout: {
-        'panel': 0x01,
-        'search': [0x02, 0x03],
-        'load': [0x04, 0x05],
-        'shift': 0x00,
-        'sync': [0x06, 0x07],
-        'cue': [0x08, 0x09],
-        'play': [0x0A, 0x0B],
-        'pflPressOnly': [0x0C, 0x0D],
-        'gain': [0x3C, 0x3D],
-        'eqTrebleMSB': [0x0A, 0x0E],
-        'eqTrebleLSB': [0x2A, 0x2E],
-        'eqMidMSB': [0x09, 0x0D],
-        'eqMidLSB': [0x29, 0x2D],
-        'eqBassMSB': [0x08, 0x0C],
-        'eqBassLSB': [0x28, 0x2C],
-        'filterMSB': [0x0F, 0x10],
-        'filterLSB': [0x2F, 0x30],
-        'lineFaderMSB': [0x07, 0x0B],
-        'lineFaderLSB': [0x27, 0x2B],
-        'cueMix': 0x37,
-        'cueGain': 0x33,
-        'master': 0x32,
-        'xfadeRevSwitch': 0x3A,
-        'browseTurn': 0x3B,
-        'browseClick': 0x1A,
-        'crossFaderMSB': 0x01,
-        'crossFaderLSB': 0x21,
-        'vuMeter': [0x40, 0x41],
-        'vuMeterMasterL': 0x3E,
-        'vuMeterMasterR': 0x3F,
-    },
-
-    getControl: function(controlName, layoutIndex) {
-        if (typeof layoutIndex === 'number'
-            && Array.isArray(this.layout[controlName])
-            && typeof this.layout[controlName][layoutIndex] === 'number'
-        ) {
-            return this.layout[controlName][layoutIndex];
-        }
-
-        if (typeof this.layout[controlName] === 'number') {
-            return this.layout[controlName];
-        }
-
-        console.warn(`no valid midi number found for control name: ${controlName}`);
-    }
-
-}
-
-/**
- * Extension of the mapping object for a specific index and deck number.
- *
- * @param {number} index
- *   Starting with 0 for usage in an array. So your first set of controls has index 0, your second has index 1.
- * @param {number} groupNumber
- *   Referring to the group numbers as Mixxx expect them. So 1 for the first group, 2 for the second. In the Mixxx
- *   documentation this number is referred to as N. See: https://manual.mixxx.org/2.6/en/chapters/appendix/mixxx_controls.html#decks-preview-decks-and-samplers
- */
-AMXFV.groupMapping = function (index, groupNumber) {
-
-    this.getIndex = function () {
-        return index;
-    };
-    this.getGroupNumber = function () {
-        return groupNumber;
-    };
-
-    this.getControl = function(controlName, overwriteIndex) {
-        let layoutIndex = index;
-        if (typeof overwriteIndex === 'number') {
-            layoutIndex = overwriteIndex;
-        }
-
-        if (typeof this.layout[controlName][layoutIndex] === 'number') {
-            return this.layout[controlName][layoutIndex];
-        }
-
-        console.warn(`no valid midi number found for control name: ${controlName}`);
-    };
-
-}
-
-AMXFV.groupMapping.prototype = AMXFV.GlobalMapping.prototype;
-
-////////////////////////////////////////////////////////////////////////
-//*                                                                  *//
 //*      Hardware layout — Element objects (AGENTS.md section 3)     *//
 //*                                                                  *//
 ////////////////////////////////////////////////////////////////////////
@@ -378,11 +280,6 @@ AMXFV.factory = {
  * @see https://github.com/mixxxdj/mixxx/wiki/Midi-Scripting#script-file-header
  */
 AMXFV.init = function () {
-    this.deckMappingList = [
-        new AMXFV.groupMapping(0, 1),
-        new AMXFV.groupMapping(1, 2)
-    ];
-
     this.global = new AMXFV.Global(this.factory.getMidiMap('midiMapGlobal'));
     this.library = new AMXFV.Library(this.factory.getMidiMap('midiMapLibrary'));
     this.master = new AMXFV.Master(this.factory.getMidiMap('midiMapMaster'));
@@ -419,8 +316,8 @@ AMXFV.init = function () {
     this.global.shiftButton.registerComponent(this.deckExtras);
 
     // Vu meter connections
-    engine.makeUnbufferedConnection("[Channel1]", "vu_meter", AMXFV.vuMeterUpdateLine);
-    engine.makeUnbufferedConnection("[Channel2]", "vu_meter", AMXFV.vuMeterUpdateLine);
+    engine.makeUnbufferedConnection("[Channel1]", "vu_meter", AMXFV.vuMeterUpdateLineLeft);
+    engine.makeUnbufferedConnection("[Channel2]", "vu_meter", AMXFV.vuMeterUpdateLineRight);
     engine.makeUnbufferedConnection("[Main]", "vu_meter_left", AMXFV.vuMeterUpdateMaster);
     engine.makeUnbufferedConnection("[Main]", "vu_meter_right", AMXFV.vuMeterUpdateMaster);
 };
@@ -436,8 +333,10 @@ AMXFV.shutdown = function () {
     this.deckExtras.shutdown();
     this.global.shutdown();
 
-    AMXFV.vuMeterUpdate(CONTROL_CHANGE, AMXFV.deckMappingList[0].getControl('vuMeter'), 0)
-    AMXFV.vuMeterUpdate(CONTROL_CHANGE, AMXFV.deckMappingList[1].getControl('vuMeter'), 0)
+    const DECK_LEFT_OUTPUT = AMXFV.factory.getMidiMap('midiMapDeckLeft').output;
+    const DECK_RIGHT_OUTPUT = AMXFV.factory.getMidiMap('midiMapDeckRight').output;
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, DECK_LEFT_OUTPUT.vuMeter.controlNumber, 0)
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, DECK_RIGHT_OUTPUT.vuMeter.controlNumber, 0)
     const MASTER_OUTPUT = AMXFV.factory.getMidiMap('midiMapMaster').output;
     AMXFV.vuMeterUpdate(CONTROL_CHANGE, MASTER_OUTPUT.vuMeterMasterL.controlNumber, 0)
     AMXFV.vuMeterUpdate(CONTROL_CHANGE, MASTER_OUTPUT.vuMeterMasterR.controlNumber, 0)
@@ -1024,9 +923,14 @@ AMXFV.LayerButton = (function () {
 //*                                                                  *//
 ////////////////////////////////////////////////////////////////////////
 
-AMXFV.vuMeterUpdateLine = function(value, group) {
-    let channelMapping = AMXFV.getMappingForGroup(group);
-    AMXFV.vuMeterUpdate(CONTROL_CHANGE, channelMapping.getControl('vuMeter'), value)
+AMXFV.vuMeterUpdateLineLeft = function(value) {
+    const OUTPUT = AMXFV.factory.getMidiMap('midiMapDeckLeft').output;
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, OUTPUT.vuMeter.controlNumber, value)
+};
+
+AMXFV.vuMeterUpdateLineRight = function(value) {
+    const OUTPUT = AMXFV.factory.getMidiMap('midiMapDeckRight').output;
+    AMXFV.vuMeterUpdate(CONTROL_CHANGE, OUTPUT.vuMeter.controlNumber, value)
 };
 
 AMXFV.vuMeterUpdateMaster = function(value, group, control) {
@@ -1048,25 +952,3 @@ AMXFV.vuMeterUpdate = function(statusByte, controlNumber, value) {
 
     midi.sendShortMsg(statusByte, controlNumber, value * factor ** 3);
 };
-
-////////////////////////////////////////////////////////////////////////
-//*                                                                  *//
-//*                      Helper functions                            *//
-//*                                                                  *//
-////////////////////////////////////////////////////////////////////////
-
-AMXFV.getMappingForGroup = function(groupName){
-    // @TODO for now a helper function.
-    //   Would be nice to refactor all the mapping objects to a factory.
-    //   And then that factory should provide different methods, for fetching
-    //   the mapping, for instance by groupName.
-
-    if(groupName === '[Channel1]') {
-        return this.deckMappingList[0];
-    }
-
-    if(groupName === '[Channel2]') {
-        return this.deckMappingList[1];
-    }
-
-}
