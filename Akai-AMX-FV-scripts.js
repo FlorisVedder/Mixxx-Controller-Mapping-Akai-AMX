@@ -361,8 +361,8 @@ AMXFV.init = function () {
 
     // The mixer controls: fader, filter and eq.
     this.mixerLine = new components.ComponentContainer();
-    this.mixerLine.Left = new AMXFV.MixerLine(leftDeckMapping, this.factory.getMidiMap('midiMapDeckLeft'));
-    this.mixerLine.Right = new AMXFV.MixerLine(rightDeckMapping, this.factory.getMidiMap('midiMapDeckRight'));
+    this.mixerLine.Left = new AMXFV.MixerLine(this.factory.getMidiMap('midiMapDeckLeft'));
+    this.mixerLine.Right = new AMXFV.MixerLine(this.factory.getMidiMap('midiMapDeckRight'));
 
     // The basics: play, que, sync and load.
     this.deckBasics = new components.ComponentContainer();
@@ -587,19 +587,15 @@ AMXFV.Master.prototype = new components.ComponentContainer();
 /**
  * Constructor for a channel on the mixer with controls like eq, volume etc.
  *
- * @param {AMXFV.groupMapping} channelMapping
- *   Instance of group mapping object. Interim: only the
- *   EqualizerRack child construction consumes it, until the
- *   child's own stage swaps the child to the map.
  * @param {AMXFV.midiMapDeckLeft|AMXFV.midiMapDeckRight} midiMap
  *   Instance of the per-side deck map object.
  */
-AMXFV.MixerLine = function (channelMapping, midiMap) {
+AMXFV.MixerLine = function (midiMap) {
     const INPUT = midiMap.input;
 
     components.Deck.call(this, midiMap.getGroupNumber());
 
-    this.equalizerRack = new AMXFV.EqualizerRack(channelMapping, 1);
+    this.equalizerRack = new AMXFV.EqualizerRack(midiMap, 1);
 
     this.filter = new components.Pot({
         midiIn: {'lsb': [INPUT.filterLSB.controlChange, INPUT.filterLSB.controlNumber], 'msb': [INPUT.filterMSB.controlChange, INPUT.filterMSB.controlNumber]},
@@ -624,32 +620,34 @@ AMXFV.MixerLine.prototype = new components.Deck([]);
 /**
  * Equalizer rack constructor
  *
- * @param {AMXFV.groupMapping} channelMapping
- *   Instance of group mapping object.
+ * @param {AMXFV.midiMapDeckLeft|AMXFV.midiMapDeckRight} midiMap
+ *   Instance of the per-side deck map object.
  * @param {number} rackNumber
  *   Number of the equalizer rack.
  */
-AMXFV.EqualizerRack = function(channelMapping, rackNumber) {
+AMXFV.EqualizerRack = function (midiMap, rackNumber) {
     // @TODO provide support for touch control
 
+    const INPUT = midiMap.input;
+
     this.eqTreble = new components.Pot({
-        midiIn: {'lsb': [CONTROL_CHANGE, channelMapping.getControl('eqTrebleLSB')], 'msb': [CONTROL_CHANGE, channelMapping.getControl('eqTrebleMSB')]},
+        midiIn: {'lsb': [INPUT.eqTrebleLSB.controlChange, INPUT.eqTrebleLSB.controlNumber], 'msb': [INPUT.eqTrebleMSB.controlChange, INPUT.eqTrebleMSB.controlNumber]},
         inKey: `parameter3`
     });
 
     this.eqMid = new components.Pot({
-        midiIn: {'lsb': [CONTROL_CHANGE, channelMapping.getControl('eqMidLSB')], 'msb': [CONTROL_CHANGE, channelMapping.getControl('eqMidMSB')]},
+        midiIn: {'lsb': [INPUT.eqMidLSB.controlChange, INPUT.eqMidLSB.controlNumber], 'msb': [INPUT.eqMidMSB.controlChange, INPUT.eqMidMSB.controlNumber]},
         inKey: 'parameter2'
     });
 
     this.eqBass = new components.Pot({
-        midiIn: {'lsb': [CONTROL_CHANGE, channelMapping.getControl('eqBassLSB')], 'msb': [CONTROL_CHANGE, channelMapping.getControl('eqBassMSB')]},
+        midiIn: {'lsb': [INPUT.eqBassLSB.controlChange, INPUT.eqBassLSB.controlNumber], 'msb': [INPUT.eqBassMSB.controlChange, INPUT.eqBassMSB.controlNumber]},
         inKey: 'parameter1'
     });
 
     this.reconnectComponents(function (component) {
         if (component.group === undefined) {
-            component.group = `[EqualizerRack${rackNumber}_[Channel${channelMapping.getGroupNumber()}]_Effect1]`;
+            component.group = `[EqualizerRack${rackNumber}_[Channel${midiMap.getGroupNumber()}]_Effect1]`;
         }
     });
 
