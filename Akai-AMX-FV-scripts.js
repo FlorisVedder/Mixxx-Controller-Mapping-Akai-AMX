@@ -22,9 +22,6 @@ const VALUE_OFF = 0X00;
 const ENCODER_LEFT = 0X7F;
 const ENCODER_RIGHT = 0X01;
 
-let leftDeckMapping = null; // leftDeckIndex
-let rightDeckMapping = null; //
-
 ////////////////////////////////////////////////////////////////////////
 //*                                                                  *//
 //*     Central object that describes the controller.                *//
@@ -305,6 +302,40 @@ AMXFV.midiMapDeckRight = function () {
 };
 
 /**
+ * The deck extras map: a view over the existing hardware maps
+ * for the DeckExtras layer, not a hardware definition of its
+ * own; every control it lists is defined exactly once, in the
+ * map of the hardware section it belongs to (the deck maps for
+ * the per-side transport controls, the library map for the load
+ * buttons and the browse pair). One constructor with the
+ * instance axis only for the group: both instances view the
+ * same numbers, only the target group differs.
+ */
+AMXFV.midiMapDeckExtras = function (instance) {
+    this.prototype = AMXFV.midiMapBaseAMX;
+    this.prototype.call(this, instance);
+
+    const DECK_LEFT = AMXFV.factory.getMidiMap('midiMapDeckLeft');
+    const DECK_RIGHT = AMXFV.factory.getMidiMap('midiMapDeckRight');
+    const LIBRARY = AMXFV.factory.getMidiMap('midiMapLibrary');
+
+    this.input = {
+        'browseTurn': LIBRARY.input.browseTurn,
+        'browseClick': LIBRARY.input.browseClick,
+        'loadLeft': LIBRARY.input.loadLeft,
+        'loadRight': LIBRARY.input.loadRight,
+        'gainLeft': DECK_LEFT.input.gain,
+        'gainRight': DECK_RIGHT.input.gain,
+        'syncLeft': DECK_LEFT.input.sync,
+        'syncRight': DECK_RIGHT.input.sync,
+        'cueLeft': DECK_LEFT.input.cue,
+        'cueRight': DECK_RIGHT.input.cue,
+        'playLeft': DECK_LEFT.input.play,
+        'playRight': DECK_RIGHT.input.play,
+    };
+};
+
+/**
  * The only place map instances are built (standard section 3):
  * constructs each instance on first request and caches it, so every
  * consumer of a channel plan receives the same instance. A MIDI map
@@ -347,13 +378,10 @@ AMXFV.factory = {
  * @see https://github.com/mixxxdj/mixxx/wiki/Midi-Scripting#script-file-header
  */
 AMXFV.init = function () {
-    this.globalMapping = new AMXFV.GlobalMapping();
     this.deckMappingList = [
         new AMXFV.groupMapping(0, 1),
         new AMXFV.groupMapping(1, 2)
     ];
-    leftDeckMapping = this.deckMappingList[0];
-    rightDeckMapping = this.deckMappingList[1];
 
     this.global = new AMXFV.Global(this.factory.getMidiMap('midiMapGlobal'));
     this.library = new AMXFV.Library(this.factory.getMidiMap('midiMapLibrary'));
@@ -371,9 +399,8 @@ AMXFV.init = function () {
 
     // Deck Extras: pitch bend (rate), loop, beatjump and playposition.
     this.deckExtras = new components.ComponentContainer();
-    this.deckExtras.Left = new AMXFV.DeckExtras(leftDeckMapping, this.globalMapping);
-    this.deckExtras.Right = new AMXFV.DeckExtras(rightDeckMapping, this.globalMapping);
-
+    this.deckExtras.Left = new AMXFV.DeckExtras(this.factory.getMidiMap('midiMapDeckExtras', 'Left'));
+    this.deckExtras.Right = new AMXFV.DeckExtras(this.factory.getMidiMap('midiMapDeckExtras', 'Right'));
 
     // Add default layers to the layer buttons.
     let defaultLayer = [];
@@ -729,16 +756,17 @@ AMXFV.DeckBasics.prototype = new components.Deck([]);
  *
  * Use the layer (search) button to switch buttons and encoders to the extra's that are configured here.
  *
- * @param {AMXFV.groupMapping} channelMapping
- *   Instance of group mapping object.
- * @param {AMXFV.globalMapping} mapping
- *   The global mapping object to fetch mapping for controls that are not related to a deck.
+ * @param {AMXFV.midiMapDeckExtras} midiMap
+ *   Instance of the deck extras map object. Both instances carry
+ *   the same numbers; only the target group differs.
  */
-AMXFV.DeckExtras = function (channelMapping, mapping) {
-    components.Deck.call(this, channelMapping.getGroupNumber());
+AMXFV.DeckExtras = function (midiMap) {
+    const INPUT = midiMap.input;
+
+    components.Deck.call(this, midiMap.getGroupNumber());
 
     this.playPosition = new components.Encoder({
-        midiIn: [CONTROL_CHANGE, mapping.getControl('browseTurn')],
+        midiIn: [INPUT.browseTurn.controlChange, INPUT.browseTurn.controlNumber],
         inKey: "playposition",
         input: function (channel, control, value) {
             if (value === ENCODER_RIGHT) {
@@ -756,7 +784,7 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
     });
 
     this.quantize = new components.Button({
-        midiIn: [[NOTE_ON, mapping.getControl('browseClick')], [NOTE_OFF, mapping.getControl('browseClick')]],
+        midiIn: [[INPUT.browseClick.noteOn, INPUT.browseClick.controlNumber], [INPUT.browseClick.noteOff, INPUT.browseClick.controlNumber]],
         type: components.Button.prototype.types.toggle,
         unshift: function() {
             this.inKey = "quantize";
@@ -767,7 +795,7 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
     });
 
     this.beatloopSize = new components.Encoder({
-        midiIn: [CONTROL_CHANGE, channelMapping.getControl('gain', leftDeckMapping.getIndex())],
+        midiIn: [INPUT.gainLeft.controlChange, INPUT.gainLeft.controlNumber],
         input: function (channel, control, value) {
             if (value === ENCODER_RIGHT) {
                 this.inSetParameter(this.inGetParameter() * 2);
@@ -779,7 +807,7 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
     });
 
     this.beatjumpSize = new components.Encoder({
-        midiIn: [CONTROL_CHANGE, channelMapping.getControl('gain', rightDeckMapping.getIndex())],
+        midiIn: [INPUT.gainRight.controlChange, INPUT.gainRight.controlNumber],
         input: function (channel, control, value) {
             if (value === ENCODER_RIGHT) {
                 this.inSetParameter(this.inGetParameter() * 2);
@@ -791,37 +819,37 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
     });
 
     this.jumpBackButton = new components.Button({
-        midiIn: [[NOTE_ON, channelMapping.getControl('load', leftDeckMapping.getIndex())], [NOTE_OFF, channelMapping.getControl('load', leftDeckMapping.getIndex())]],
+        midiIn: [[INPUT.loadLeft.noteOn, INPUT.loadLeft.controlNumber], [INPUT.loadLeft.noteOff, INPUT.loadLeft.controlNumber]],
         inKey: 'beatjump_backward',
     });
 
     this.jumpFowardButton = new components.Button({
-        midiIn: [[NOTE_ON, channelMapping.getControl('load', rightDeckMapping.getIndex())], [NOTE_OFF, channelMapping.getControl('load', rightDeckMapping.getIndex())]],
+        midiIn: [[INPUT.loadRight.noteOn, INPUT.loadRight.controlNumber], [INPUT.loadRight.noteOff, INPUT.loadRight.controlNumber]],
         inKey: 'beatjump_forward',
     });
 
     this.loopActivate= new components.Button({
-        midiIn: [[NOTE_ON, channelMapping.getControl('sync', leftDeckMapping.getIndex())], [NOTE_OFF, channelMapping.getControl('sync', leftDeckMapping.getIndex())]],
+        midiIn: [[INPUT.syncLeft.noteOn, INPUT.syncLeft.controlNumber], [INPUT.syncLeft.noteOff, INPUT.syncLeft.controlNumber]],
         inKey: "beatloop_activate",
     });
 
     this.reloop = new components.Button({
-        midiIn: [[NOTE_ON, channelMapping.getControl('sync', rightDeckMapping.getIndex())], [NOTE_OFF, channelMapping.getControl('sync', rightDeckMapping.getIndex())]],
+        midiIn: [[INPUT.syncRight.noteOn, INPUT.syncRight.controlNumber], [INPUT.syncRight.noteOff, INPUT.syncRight.controlNumber]],
         inKey: "reloop_toggle",
     });
 
     this.loopIn= new components.Button({
-        midiIn: [[NOTE_ON, channelMapping.getControl('cue', leftDeckMapping.getIndex())], [NOTE_OFF, channelMapping.getControl('cue', leftDeckMapping.getIndex())]],
+        midiIn: [[INPUT.cueLeft.noteOn, INPUT.cueLeft.controlNumber], [INPUT.cueLeft.noteOff, INPUT.cueLeft.controlNumber]],
         inKey: "loop_in",
     });
 
     this.loopOut = new components.Button({
-        midiIn: [[NOTE_ON, channelMapping.getControl('cue', rightDeckMapping.getIndex())], [NOTE_OFF, channelMapping.getControl('cue', rightDeckMapping.getIndex())]],
+        midiIn: [[INPUT.cueRight.noteOn, INPUT.cueRight.controlNumber], [INPUT.cueRight.noteOff, INPUT.cueRight.controlNumber]],
         inKey: "loop_out"
     });
 
     this.rateTempDown = new components.Button({
-        midiIn: [[NOTE_ON, channelMapping.getControl('play', leftDeckMapping.getIndex())], [NOTE_OFF, channelMapping.getControl('play', leftDeckMapping.getIndex())]],
+        midiIn: [[INPUT.playLeft.noteOn, INPUT.playLeft.controlNumber], [INPUT.playLeft.noteOff, INPUT.playLeft.controlNumber]],
         unshift: function() {
             this.inKey = "rate_temp_down";
         },
@@ -831,7 +859,7 @@ AMXFV.DeckExtras = function (channelMapping, mapping) {
     });
 
     this.rateTempUp = new components.Button({
-        midiIn: [[NOTE_ON, channelMapping.getControl('play', rightDeckMapping.getIndex())], [NOTE_OFF, channelMapping.getControl('play', rightDeckMapping.getIndex())]],
+        midiIn: [[INPUT.playRight.noteOn, INPUT.playRight.controlNumber], [INPUT.playRight.noteOff, INPUT.playRight.controlNumber]],
          unshift: function() {
             this.inKey = "rate_temp_up";
         },
