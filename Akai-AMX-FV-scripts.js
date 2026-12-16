@@ -55,28 +55,15 @@ AMXFV.midiMapBase = function () {
  * channel: its per-side controls are control-number pairs instead,
  * so the side rides on the map constructors of the per-side
  * sections (midiMapDeckLeft / midiMapDeckRight) like the DN
- * control side rides on its channel.
+ * control side rides on its channel. The maps describe the
+ * hardware only; which Mixxx group a container drives is
+ * wiring, passed to the containers at init.
  */
-AMXFV.midiMapBaseAMX = function (instance) {
+AMXFV.midiMapBaseAMX = function () {
     this.prototype = AMXFV.midiMapBase;
     this.prototype.call(this);
 
     this.channel = AMXFV.midiChannel;
-    this.instance = instance;
-
-    const GROUP_NUMBERS = {
-        'Left': 1,
-        'Right': 2,
-    };
-    this.getGroupNumber = function () {
-        return GROUP_NUMBERS[instance];
-    };
-
-    // Side-named deck numbers containers that have controls
-    // for both groups. Like the Librry container where the
-    // load buttons support another group on shift then in
-    // unshift condition.
-    this.groupNumbers = GROUP_NUMBERS;
 };
 
 /**
@@ -149,7 +136,7 @@ AMXFV.midiMapMaster = function () {
  */
 AMXFV.midiMapDeckLeft = function () {
     this.prototype = AMXFV.midiMapBaseAMX;
-    this.prototype.call(this, 'Left');
+    this.prototype.call(this);
 
     this.input = {
         'eqTrebleMSB': new this.Element(this.channel, 0x0A),
@@ -179,7 +166,7 @@ AMXFV.midiMapDeckLeft = function () {
  */
 AMXFV.midiMapDeckRight = function () {
     this.prototype = AMXFV.midiMapBaseAMX;
-    this.prototype.call(this, 'Right');
+    this.prototype.call(this);
 
     this.input = {
         'eqTrebleMSB': new this.Element(this.channel, 0x0E),
@@ -209,13 +196,13 @@ AMXFV.midiMapDeckRight = function () {
  * own; every control it lists is defined exactly once, in the
  * map of the hardware section it belongs to (the deck maps for
  * the per-side transport controls, the library map for the load
- * buttons and the browse pair). One constructor with the
- * instance axis only for the group: both instances view the
- * same numbers, only the target group differs.
+ * buttons and the browse pair). One map for both sides:
+ * both view the same numbers, the target group is wiring,
+ * passed to the container.
  */
-AMXFV.midiMapDeckExtras = function (instance) {
+AMXFV.midiMapDeckExtras = function () {
     this.prototype = AMXFV.midiMapBaseAMX;
-    this.prototype.call(this, instance);
+    this.prototype.call(this);
 
     const DECK_LEFT = AMXFV.factory.getMidiMap('midiMapDeckLeft');
     const DECK_RIGHT = AMXFV.factory.getMidiMap('midiMapDeckRight');
@@ -245,26 +232,14 @@ AMXFV.midiMapDeckExtras = function (instance) {
  * lives in the components.
  */
 AMXFV.factory = {
-    getMidiMap: function(type, instance){
+    getMidiMap: function(type){
         if (typeof(this.midiMapStorage) === 'undefined') {
             this.midiMapStorage = [];
-        }
-        if (typeof(instance) !== 'undefined') {
-            return this.getMidiMapForInstance(type, instance);
         }
         if (typeof(this.midiMapStorage[type]) === 'undefined') {
             this.midiMapStorage[type] = new AMXFV[type]();
         }
         return this.midiMapStorage[type];
-    },
-    getMidiMapForInstance: function (type, instance) {
-        if (typeof(this.midiMapStorage[type]) === 'undefined') {
-            this.midiMapStorage[type] = [];
-        }
-        if (typeof(this.midiMapStorage[type][instance]) === 'undefined') {
-            this.midiMapStorage[type][instance] = new AMXFV[type](instance);
-        }
-        return this.midiMapStorage[type][instance];
     }
 };
 
@@ -280,24 +255,26 @@ AMXFV.factory = {
  * @see https://github.com/mixxxdj/mixxx/wiki/Midi-Scripting#script-file-header
  */
 AMXFV.init = function () {
+    let deckNumberLeft = 1;
+    let deckNumberRight = 2;
     this.global = new AMXFV.Global(this.factory.getMidiMap('midiMapGlobal'));
-    this.library = new AMXFV.Library(this.factory.getMidiMap('midiMapLibrary'));
+    this.library = new AMXFV.Library(this.factory.getMidiMap('midiMapLibrary'), {Left: deckNumberLeft, Right: deckNumberRight});
     this.master = new AMXFV.Master(this.factory.getMidiMap('midiMapMaster'));
 
     // The mixer controls: fader, filter and eq.
     this.mixerLine = new components.ComponentContainer();
-    this.mixerLine.Left = new AMXFV.MixerLine(this.factory.getMidiMap('midiMapDeckLeft'));
-    this.mixerLine.Right = new AMXFV.MixerLine(this.factory.getMidiMap('midiMapDeckRight'));
+    this.mixerLine.Left = new AMXFV.MixerLine(this.factory.getMidiMap('midiMapDeckLeft'), deckNumberLeft);
+    this.mixerLine.Right = new AMXFV.MixerLine(this.factory.getMidiMap('midiMapDeckRight'), deckNumberRight);
 
     // The basics: play, que, sync and load.
     this.deckBasics = new components.ComponentContainer();
-    this.deckBasics.Left = new AMXFV.DeckBasics(this.factory.getMidiMap('midiMapDeckLeft'));
-    this.deckBasics.Right = new AMXFV.DeckBasics(this.factory.getMidiMap('midiMapDeckRight'));
+    this.deckBasics.Left = new AMXFV.DeckBasics(this.factory.getMidiMap('midiMapDeckLeft'), deckNumberLeft);
+    this.deckBasics.Right = new AMXFV.DeckBasics(this.factory.getMidiMap('midiMapDeckRight'), deckNumberRight);
 
     // Deck Extras: pitch bend (rate), loop, beatjump and playposition.
     this.deckExtras = new components.ComponentContainer();
-    this.deckExtras.Left = new AMXFV.DeckExtras(this.factory.getMidiMap('midiMapDeckExtras', 'Left'));
-    this.deckExtras.Right = new AMXFV.DeckExtras(this.factory.getMidiMap('midiMapDeckExtras', 'Right'));
+    this.deckExtras.Left = new AMXFV.DeckExtras(this.factory.getMidiMap('midiMapDeckExtras'), deckNumberLeft);
+    this.deckExtras.Right = new AMXFV.DeckExtras(this.factory.getMidiMap('midiMapDeckExtras'), deckNumberRight);
 
     // Add default layers to the layer buttons.
     let defaultLayer = [];
@@ -378,8 +355,14 @@ AMXFV.Global.prototype = new components.ComponentContainer();
 
 /**
  * Constructor for the library group controls in mixxx.
+ *
+ * @param {object} midiMap - The midi map for the library group.
+ *
+ * @param {Object} deckNumbers
+ *   Deck number per side, for the load buttons: which Mixxx
+ *   deck each side's load button addresses (Left/Right).
  */
-AMXFV.Library = function (midiMap) {
+AMXFV.Library = function (midiMap, deckNumbers) {
     const INPUT = midiMap.input;
 
     this.browse = new components.Encoder({
@@ -413,7 +396,7 @@ AMXFV.Library = function (midiMap) {
         midiIn: [INPUT.loadLeft.noteOn, INPUT.loadLeft.controlNumber],
         unshift: function() {
             this.inKey = "LoadSelectedTrack";
-            this.group = `[Channel${midiMap.groupNumbers.Left}]`;
+            this.group = `[Channel${deckNumbers.Left}]`;
         },
         shift: function() {
             this.inKey = "MoveFocusBackward";
@@ -425,7 +408,7 @@ AMXFV.Library = function (midiMap) {
         midiIn: [INPUT.loadRight.noteOn, INPUT.loadRight.controlNumber],
         unshift: function() {
             this.inKey = "LoadSelectedTrack";
-            this.group = `[Channel${midiMap.groupNumbers.Right}]`;
+            this.group = `[Channel${deckNumbers.Right}]`;
         },
         shift: function() {
             this.inKey = "MoveFocusForward";
@@ -515,18 +498,20 @@ AMXFV.Master.prototype = new components.ComponentContainer();
  *
  * @param {AMXFV.midiMapDeckLeft|AMXFV.midiMapDeckRight} midiMap
  *   Instance of the per-side deck map object.
+ * @param {number} deckNumber
+ *   Deck number this mixer line drives.
  */
-AMXFV.MixerLine = function (midiMap) {
+AMXFV.MixerLine = function (midiMap, deckNumber) {
     const INPUT = midiMap.input;
 
-    components.Deck.call(this, midiMap.getGroupNumber());
+    components.Deck.call(this, deckNumber);
 
-    this.equalizerRack = new AMXFV.EqualizerRack(midiMap, 1);
+    this.equalizerRack = new AMXFV.EqualizerRack(midiMap, 1, deckNumber);
 
     this.filter = new components.Pot({
         midiIn: {'lsb': [INPUT.filterLSB.controlChange, INPUT.filterLSB.controlNumber], 'msb': [INPUT.filterMSB.controlChange, INPUT.filterMSB.controlNumber]},
         inKey: `super1`,
-        group: `[QuickEffectRack1_[Channel${midiMap.getGroupNumber()}]]`
+        group: `[QuickEffectRack1_[Channel${deckNumber}]]`
     });
 
     this.lineFader = new components.Pot({
@@ -550,8 +535,10 @@ AMXFV.MixerLine.prototype = new components.Deck([]);
  *   Instance of the per-side deck map object.
  * @param {number} rackNumber
  *   Number of the equalizer rack.
+ * @param {number} deckNumber
+ *   Deck number this rack equalizes.
  */
-AMXFV.EqualizerRack = function (midiMap, rackNumber) {
+AMXFV.EqualizerRack = function (midiMap, rackNumber, deckNumber) {
     // @TODO provide support for touch control
 
     const INPUT = midiMap.input;
@@ -573,7 +560,7 @@ AMXFV.EqualizerRack = function (midiMap, rackNumber) {
 
     this.reconnectComponents(function (component) {
         if (component.group === undefined) {
-            component.group = `[EqualizerRack${rackNumber}_[Channel${midiMap.getGroupNumber()}]_Effect1]`;
+            component.group = `[EqualizerRack${rackNumber}_[Channel${deckNumber}]_Effect1]`;
         }
     });
 
@@ -588,11 +575,13 @@ AMXFV.EqualizerRack.prototype = new components.ComponentContainer();
  *
  * @param {AMXFV.midiMapDeckLeft|AMXFV.midiMapDeckRight} midiMap
  *   Instance of the per-side deck map object.
+ * @param {number} deckNumber
+ *   Deck number this deck side drives.
  */
-AMXFV.DeckBasics = function (midiMap) {
+AMXFV.DeckBasics = function (midiMap, deckNumber) {
     const INPUT = midiMap.input;
 
-    components.Deck.call(this, midiMap.getGroupNumber());
+    components.Deck.call(this, deckNumber);
 
     // This is in DeckBasics instead of MixerLine because it doubles in shift as pitch,
     // and it can be swapped out for other functionality in a Deck specific layer.
@@ -656,13 +645,14 @@ AMXFV.DeckBasics.prototype = new components.Deck([]);
  * Use the layer (search) button to switch buttons and encoders to the extra's that are configured here.
  *
  * @param {AMXFV.midiMapDeckExtras} midiMap
- *   Instance of the deck extras map object. Both instances carry
- *   the same numbers; only the target group differs.
+ *   The deck extras view map.
+ * @param {number} deckNumber
+ *   Deck number this deck side's layer drives.
  */
-AMXFV.DeckExtras = function (midiMap) {
+AMXFV.DeckExtras = function (midiMap, deckNumber) {
     const INPUT = midiMap.input;
 
-    components.Deck.call(this, midiMap.getGroupNumber());
+    components.Deck.call(this, deckNumber);
 
     this.playPosition = new components.Encoder({
         midiIn: [INPUT.browseTurn.controlChange, INPUT.browseTurn.controlNumber],
