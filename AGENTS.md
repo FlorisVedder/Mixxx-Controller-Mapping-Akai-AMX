@@ -85,22 +85,30 @@ Master and Library share `midiMapGlobal`). The factory's two axes split
 by architecture: on the VCI the type axis follows the channel  
 partition; on the DN-SC-2000 the instance axis names the side (one  
 channel pair selected in hardware) and the type axis names the  
-control section, so both axes carry information. Map instances  
-carry their settings-derived context (group numbers, fx unit numbers).  
+control section, so both axes carry information. Maps describe the  
+hardware only: settings-derived group targeting (the deck number) is  
+wiring, passed to the containers at `init` (settled December 2026,  
+AMX-proven: `(midiMap, deckNumber)`); the DN and VCI still carry  
+group numbers on their map instances until their migration.  
 Selectors die at the construction boundary, in the factory  
 call: within-channel axes (a unit axis) are resolved by the type  
 naming the unit (DN-SC-2000: `midiMapFX1`/`midiMapFX2`); containers  
 never navigate into a shared map.  
 - **Container topology** (settled November 2026): `init` constructs every  
-container; a container receives exactly one specialized map argument (VCI:  
-`new VCI400.FX(factory.getMidiMap('midiMapFX', 'left'))`) and does not  
+container; a container receives its one specialized map argument plus  
+its group wiring as explicit parameters — `(midiMap, deckNumber)`  
+(settled December 2026; VCI pre-migration: `new  
+VCI400.FX(factory.getMidiMap('midiMapFX', 'left'))`) — and does not  
 construct containers. Nesting is allowed only as layout structure (e.g.  
 per-unit FX children assigned into an fx section container at `init`),  
 never as parent-construction of a child container. Selectors (channel,  
 unit index, section) never reach a container signature; an index  
 parameter is an old-architecture artifact: it existed only to reach into a  
-shared hardware map. Settings-derived data a child needs (e.g. the fx  
-unit number) rides on its map instance.
+shared hardware map. The deck number is not a selector — it selects no  
+map — it is the runtime group assignment, passed at `init`; the  
+settings-derived data a child needs (e.g. the fx unit number) is wiring  
+passed the same way (settled December 2026), not carried on its map  
+instance.
 - **Naming:** layout keys identify hardware — stable across every mapping for  
 the same controller, camelCase. Behavioral qualifiers are added when the  
 hardware deviates from the controller's norm (`pflPressOnly`,  
@@ -262,6 +270,21 @@ record the reason in a layout comment.
 - Hardware switching axes change the channel, the control number, or whether  
 messages are sent at all — the differentiations checklist applies before  
 porting (§11).
+- **The deck number is wiring, not layout** (settled December 2026,  
+  AMX-proven): which Mixxx deck a container drives is passed at `init` —  
+  `(midiMap, deckNumber)` for single-deck containers, a side-keyed  
+  `deckNumbers` object for containers that address both decks (AMX  
+  Library load buttons). The value is a JavaScript number named after the  
+  group type: `deckNumber`, the components library's `deckNumbers` and the  
+  manual's "deck number"; group strings are formatted at use sites.  
+  Assignment is declared exactly once per side at the top of `init` (AMX:  
+  `deckNumberLeft`/`deckNumberRight`), so settings-driven assignment reads  
+  the settings at that single declaration point and every container call  
+  receives the same variables. Assignments are not validated beyond the  
+  option's declared min/max (settled December 2026): the settings GUI  
+  already constrains values, and odd-but-deliberate combinations (both  
+  sides the same deck) are the user's choice to make and notice — the  
+  mapping does not second-guess them.
 
 ## 8. FX sections
 
@@ -291,6 +314,11 @@ with the reason recorded — it is not the default.
 - Anything hardware-configurable (e.g. MIDI channel set) or a user preference  
 (deck assignment) becomes an XML `<option>` — no hardcoding what a user can  
 set on the unit.
+- Deck assignment (DN `blueDeck`/`redDeck`, AMX `leftDeck`/`rightDeck`) is  
+  read once, at the single deck-number declaration point (AMX, settled  
+  December 2026) or the map constructor (DN, pre-migration),  
+  `parseInt`-wrapped: `engine.getSetting()` hands out option text, and the  
+  option's declared min/max constrains the value.
 - Setting values express the human numbering of the thing they select,  
 matching the option labels (DN `midiChannel`: the 1-based MIDI channel)  
 while labels may describe more ("1 and 2" names the pair the value  
@@ -415,12 +443,12 @@ a mature ecosystem's own standards are evidence too.
 
 | Axis         | AMX                     | DN-SC-2000                                 | VCI-400                        |
 | ------------ | ----------------------- | ------------------------------------------ | ------------------------------ |
-| Layout style | arrays + `getControl`   | **Element objects** standard (migration complete) | **Element objects** standard   |
-| Shift        | observer module         | shared closure, asymmetric                 | shared closure, 4x duplication |
-| Settings     | none                    | 7 options standard                         | 6 options                      |
-| LED outKeys  | 0                       | 7                                          | 11                             |
-| FX           | —                       | custom `EffectUnit` container              | custom `FX` container          |
-| Decks/layers | layered deckMappingList | 2 layers, bind-all                         | 4 decks, bind-all              |
+| Layout style | **Element objects** standard (migration complete) | **Element objects** standard (migration complete) | **Element objects** standard   |
+| Shift        | custom ShiftButton/LayerButton classes | shared closure, asymmetric                 | shared closure, 4x duplication |
+| Settings     | 2 options (deck assignment) | 7 options standard                         | 6 options                      |
+| LED outKeys  | 3 (sync, cue, play)      | 7                                          | 11                             |
+| FX           | QuickEffect per deck     | custom `EffectUnit` container              | custom `FX` container          |
+| Decks/layers | 2 layers (basics, extras), bind-all | 2 layers, bind-all                         | 4 decks, bind-all              |
 
 Reference code (public repositories — agents can read the other mappings  
 online): [Akai AMX](https://github.com/FlorisVedder/Mixxx-Controller-Mapping-Akai-AMX)  

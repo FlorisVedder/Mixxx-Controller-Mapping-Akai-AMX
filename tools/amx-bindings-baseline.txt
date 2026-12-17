@@ -1,5 +1,5 @@
 # dump-bindings snapshot (Akai AMX (FV))
-# settings: 
+# settings: leftDeck=1 rightDeck=2
 deckBasics.Left.cueButton  [Channel1]                         cue_default               cue_indicator             [0x90, 0x08] [0x80, 0x08]                              [0x90, 0x08]  -
 deckBasics.Left.gain       [Channel1]                         pregain                   -                         [0xB0, 0x3C]                                           -             -
 deckBasics.Left.pflButton  [Channel1]                         pfl                       -                         on: [0x90, 0x0C]  off: [0x80, 0x0C]                    -             -

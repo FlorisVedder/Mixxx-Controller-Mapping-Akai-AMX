@@ -255,8 +255,9 @@ AMXFV.factory = {
  * @see https://github.com/mixxxdj/mixxx/wiki/Midi-Scripting#script-file-header
  */
 AMXFV.init = function () {
-    let deckNumberLeft = 1;
-    let deckNumberRight = 2;
+    let deckNumberLeft = parseInt(engine.getSetting('leftDeck'), 10);
+    let deckNumberRight = parseInt(engine.getSetting('rightDeck'), 10);
+
     this.global = new AMXFV.Global(this.factory.getMidiMap('midiMapGlobal'));
     this.library = new AMXFV.Library(this.factory.getMidiMap('midiMapLibrary'), {Left: deckNumberLeft, Right: deckNumberRight});
     this.master = new AMXFV.Master(this.factory.getMidiMap('midiMapMaster'));
@@ -293,8 +294,8 @@ AMXFV.init = function () {
     this.global.shiftButton.registerComponent(this.deckExtras);
 
     // Vu meter connections
-    engine.makeUnbufferedConnection("[Channel1]", "vu_meter", AMXFV.vuMeterUpdateLineLeft);
-    engine.makeUnbufferedConnection("[Channel2]", "vu_meter", AMXFV.vuMeterUpdateLineRight);
+    engine.makeUnbufferedConnection(`[Channel${deckNumberLeft}]`, "vu_meter", AMXFV.vuMeterUpdateLineLeft);
+    engine.makeUnbufferedConnection(`[Channel${deckNumberRight}]`, "vu_meter", AMXFV.vuMeterUpdateLineRight);
     engine.makeUnbufferedConnection("[Main]", "vu_meter_left", AMXFV.vuMeterUpdateMaster);
     engine.makeUnbufferedConnection("[Main]", "vu_meter_right", AMXFV.vuMeterUpdateMaster);
 };
