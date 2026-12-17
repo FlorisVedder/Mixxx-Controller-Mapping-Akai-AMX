@@ -126,18 +126,18 @@ Buttons:
 | Control                      | Layout key                   | Ctrl   | Wire pattern                    |
 |------------------------------|------------------------------|--------|---------------------------------|
 | Panel / View (#8)            | `panel`                      | `0x01` | momentary pair; unbound         |
-| Search / DVS 1 (#9, deck 1)  | `search` [0]                 | `0x02` | momentary pair                  |
-| Search / DVS 2 (#9, deck 2)  | `search` [1]                 | `0x03` | momentary pair                  |
-| Load 1 (#17, deck 1)         | `load` [0]                   | `0x04` | momentary pair                  |
-| Load 2 (#17, deck 2)         | `load` [1]                   | `0x05` | momentary pair                  |
-| Sync 1 (#28, deck 1)         | `sync` [0]                   | `0x06` | momentary pair                  |
-| Sync 2 (#28, deck 2)         | `sync` [1]                   | `0x07` | momentary pair                  |
-| Cue 1 (#27, deck 1)          | `cue` [0]                    | `0x08` | momentary pair                  |
-| Cue 2 (#27, deck 2)          | `cue` [1]                    | `0x09` | momentary pair                  |
-| Play / Pause 1 (#26, deck 1) | `play` [0]                   | `0x0A` | momentary pair                  |
-| Play / Pause 2 (#26, deck 2) | `play` [1]                   | `0x0B` | momentary pair                  |
-| PFL 1 (#25, deck 1)          | `pflPressOnly` [0]           | `0x0C` | press-only toggle               |
-| PFL 2 (#25, deck 2)          | `pflPressOnly` [1]           | `0x0D` | press-only toggle               |
+| Search / DVS 1 (#9, deck 1)  | `search[0]`                 | `0x02` | momentary pair                  |
+| Search / DVS 2 (#9, deck 2)  | `search[1]`                 | `0x03` | momentary pair                  |
+| Load 1 (#17, deck 1)         | `load[0]`                   | `0x04` | momentary pair                  |
+| Load 2 (#17, deck 2)         | `load[1]`                   | `0x05` | momentary pair                  |
+| Sync 1 (#28, deck 1)         | `sync[0]`                   | `0x06` | momentary pair                  |
+| Sync 2 (#28, deck 2)         | `sync[1]`                   | `0x07` | momentary pair                  |
+| Cue 1 (#27, deck 1)          | `cue[0]`                    | `0x08` | momentary pair                  |
+| Cue 2 (#27, deck 2)          | `cue[1]`                    | `0x09` | momentary pair                  |
+| Play / Pause 1 (#26, deck 1) | `play[0]`                   | `0x0A` | momentary pair                  |
+| Play / Pause 2 (#26, deck 2) | `play[1]`                   | `0x0B` | momentary pair                  |
+| PFL 1 (#25, deck 1)          | `pflPressOnly[0]`           | `0x0C` | press-only toggle               |
+| PFL 2 (#25, deck 2)          | `pflPressOnly[1]`           | `0x0D` | press-only toggle               |
 | Shift (#6)                   | `shift`                      | `0x00` | momentary pair                  |
 | Browse Knob, push (#10)      | `browseClick`                | `0x1A` | momentary pair                  |
 | Crossfader Reverse (#13)     | `xfadeRevSwitch`             | `0x3A` | CC switch, one message per flip |
@@ -147,24 +147,24 @@ Relative encoders:
 
 | Control                   | Layout key   | Ctrl   |
 |---------------------------|--------------|--------|
-| Gain Trim 1 (#20, deck 1) | `gain` [0]   | `0x3C` |
-| Gain Trim 2 (#20, deck 2) | `gain` [1]   | `0x3D` |
+| Gain Trim 1 (#20, deck 1) | `gain[0]`   | `0x3C` |
+| Gain Trim 2 (#20, deck 2) | `gain[1]`   | `0x3D` |
 | Browse Knob, turn (#10)   | `browseTurn` | `0x3B` |
 
 Absolute controls, 14-bit (MSB and LSB control numbers):
 
 | Control                        | Layout key                              | MSB    | LSB    |
 |--------------------------------|-----------------------------------------|--------|--------|
-| Channel Treble 1 (#21, deck 1) | `eqTrebleMSB` [0] / `eqTrebleLSB` [0]   | `0x0A` | `0x2A` |
-| Channel Treble 2 (#21, deck 2) | `eqTrebleMSB` [1] / `eqTrebleLSB` [1]   | `0x0E` | `0x2E` |
-| Channel Mid 1 (#22, deck 1)    | `eqMidMSB` [0] / `eqMidLSB` [0]         | `0x09` | `0x29` |
-| Channel Mid 2 (#22, deck 2)    | `eqMidMSB` [1] / `eqMidLSB` [1]         | `0x0D` | `0x2D` |
-| Channel Bass 1 (#23, deck 1)   | `eqBassMSB` [0] / `eqBassLSB` [0]       | `0x08` | `0x28` |
-| Channel Bass 2 (#23, deck 2)   | `eqBassMSB` [1] / `eqBassLSB` [1]       | `0x0C` | `0x2C` |
-| Filter 1 (deck 1)              | `filterMSB` [0] / `filterLSB` [0]       | `0x0F` | `0x2F` |
-| Filter 2 (deck 2)              | `filterMSB` [1] / `filterLSB` [1]       | `0x10` | `0x30` |
-| Channel Fader 1 (#24, deck 1)  | `lineFaderMSB` [0] / `lineFaderLSB` [0] | `0x07` | `0x27` |
-| Channel Fader 2 (#24, deck 2)  | `lineFaderMSB` [1] / `lineFaderLSB` [1] | `0x0B` | `0x2B` |
+| Channel Treble 1 (#21, deck 1) | `eqTrebleMSB[0]` / `eqTrebleLSB[0]`   | `0x0A` | `0x2A` |
+| Channel Treble 2 (#21, deck 2) | `eqTrebleMSB[1]` / `eqTrebleLSB[1]`   | `0x0E` | `0x2E` |
+| Channel Mid 1 (#22, deck 1)    | `eqMidMSB[0]` / `eqMidLSB[0]`         | `0x09` | `0x29` |
+| Channel Mid 2 (#22, deck 2)    | `eqMidMSB[1]` / `eqMidLSB[1]`         | `0x0D` | `0x2D` |
+| Channel Bass 1 (#23, deck 1)   | `eqBassMSB[0]` / `eqBassLSB[0]`       | `0x08` | `0x28` |
+| Channel Bass 2 (#23, deck 2)   | `eqBassMSB[1]` / `eqBassLSB[1]`       | `0x0C` | `0x2C` |
+| Filter 1 (deck 1)              | `filterMSB[0]` / `filterLSB[0]`       | `0x0F` | `0x2F` |
+| Filter 2 (deck 2)              | `filterMSB[1]` / `filterLSB[1]`       | `0x10` | `0x30` |
+| Channel Fader 1 (#24, deck 1)  | `lineFaderMSB[0]` / `lineFaderLSB[0]` | `0x07` | `0x27` |
+| Channel Fader 2 (#24, deck 2)  | `lineFaderMSB[1]` / `lineFaderLSB[1]` | `0x0B` | `0x2B` |
 | Crossfader (#11)               | `crossFaderMSB` / `crossFaderLSB`       | `0x01` | `0x21` |
 
 Absolute controls, 7-bit:
@@ -179,8 +179,8 @@ VU meters:
 
 | Control         | Layout key       | Ctrl   |
 |-----------------|------------------|--------|
-| Deck 1 VU meter | `vuMeter` [0]    | `0x40` |
-| Deck 2 VU meter | `vuMeter` [1]    | `0x41` |
+| Deck 1 VU meter | `vuMeter[0]`    | `0x40` |
+| Deck 2 VU meter | `vuMeter[1]`    | `0x41` |
 | Master VU L     | `vuMeterMasterL` | `0x3E` |
 | Master VU R     | `vuMeterMasterR` | `0x3F` |
 
@@ -251,7 +251,8 @@ the tuned curve described above.
 
 ## Settings
 
-The mapping currently declares no GUI settings — the channel strips drive  
+The deck assignment can be configured in the mixxx GUI under options >
+preferences > Controllers > AMX MIDI 1: Mapping settings.
 Mixxx decks 1 and 2 with a fixed assignment. Per the standard, anything a  
 user would want to choose (the deck assignment being the obvious  
 candidate) should become an XML option; the DN-SC-2000 mapping shows the  
@@ -320,14 +321,7 @@ the Akai AMX → load the *Akai AMX (FV)* preset.
   in sync with the mapping.  
 
 ## Known issues (fixes planned)
-
-- **Layout still plain arrays** — the layout object maps keys to numbers/  
-  per-deck arrays; the Element-object migration (standard §3) is staged  
-  and reaches the AMX after the DN-SC-2000.  
-- **No LED output declarations** — no component declares `midiOut`/  
-  `outKey` yet; the VU meters run on direct unbuffered connections, and  
-  the PFL/Touch LEDs are hardware-driven. The standard's LED-output rule  
-  lands with the migration.  
+ 
 - **ShiftButton to unify** — the observer-pattern ShiftButton is replaced  
   by the shared per-instance module (standard §6; the DN-SC-2000 is the  
   implementation target).  
