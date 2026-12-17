@@ -13,4 +13,10 @@
         <controls/>
         <outputs/>
     </controller>
+    <settings>
+        <group label="Deck assignment">
+            <option variable="leftDeck" type="integer" min="1" default="1" max="4" label="Left deck"/>
+            <option variable="rightDeck" type="integer" min="1" default="2" max="4" label="Right deck"/>
+        </group>
+    </settings>
 </MixxxControllerPreset>
